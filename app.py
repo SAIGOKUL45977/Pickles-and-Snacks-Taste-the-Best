@@ -8,6 +8,8 @@ import boto3
 import os
 import uuid
 import hashlib
+import re
+from werkzeug.security import check_password_hash
 from datetime import datetime
 from dotenv import load_dotenv
 from decimal import Decimal
@@ -163,6 +165,9 @@ def register():
         if not all([name, email, phone, address]):
             flash('All fields are required.', 'danger')
             return render_template('register.html')
+        if not re.fullmatch(r'[6-9][0-9]{9}', phone):
+            flash('Enter a valid 10-digit Indian mobile number.', 'danger')
+            return render_template('register.html')
 
         table = get_table('USERS_TABLE', 'PicklesUsers')
         response = table.scan(
@@ -270,7 +275,10 @@ def add_to_cart(product_id):
     cart[product_id] = current + qty
     session['cart'] = cart
     flash(f'✅ {product["Name"]} added to cart!', 'success')
-    return redirect(url_for('cart'))
+    next_page = request.form.get('next') or request.referrer
+    if next_page and next_page.startswith(request.host_url):
+        return redirect(next_page)
+    return redirect(url_for('products'))
 
 @app.route('/cart/update/<product_id>', methods=['POST'])
 @login_required
@@ -501,16 +509,22 @@ def server_error(e):
 # ADMIN / OWNER PANEL
 # ═══════════════════════════════════════════════
 
-ADMIN_EMAIL = 'owner@pickles.com'
-ADMIN_PASSWORD = 'owner123'
+ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', '')
+ADMIN_PASSWORD_HASH = os.getenv('ADMIN_PASSWORD_HASH', '')
 
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if session.get('is_admin'):
         return redirect(url_for('admin_dashboard'))
     if request.method == 'POST':
-        if (request.form['email'].strip().lower() == ADMIN_EMAIL
-                and request.form['password'] == ADMIN_PASSWORD):
+        entered_email = request.form['email'].strip().lower()
+        entered_pw    = request.form['password']
+        valid = (
+            ADMIN_EMAIL and ADMIN_PASSWORD_HASH  # both must be configured
+            and entered_email == ADMIN_EMAIL
+            and check_password_hash(ADMIN_PASSWORD_HASH, entered_pw)
+        )
+        if valid:
             session['is_admin'] = True
             session['admin_name'] = 'Owner'
             flash('Welcome back, Owner! 👑', 'success')
@@ -822,4 +836,4 @@ def admin_delete_image(product_id):
     return redirect(url_for('admin_images'))
 
 if __name__ == '__main__':
-    app.run(debug=os.getenv('FLASK_DEBUG', 'True') == 'True', host='0.0.0.0', port=5000)
+    app.run(debug=os.getenv('FLASK_DEBUG', 'False') == 'True', host='0.0.0.0', port=5000)

@@ -26,6 +26,24 @@
         .nav-links a:hover { color:var(--secondary); }
         .nav-links .btn-nav { background:var(--secondary); color:var(--dark)!important; padding:0.4rem 1rem; border-radius:20px; font-weight:700; }
 
+        /* Responsive: mobile hamburger menu */
+        .nav-toggle { display:none; background:none; border:none; color:#fff; font-size:1.6rem; cursor:pointer; line-height:1; }
+        @media (max-width: 768px) {
+            nav { padding: 0.8rem 1rem; flex-wrap: wrap; }
+            .nav-brand { font-size: 1.2rem; }
+            .nav-toggle { display:block; }
+            .nav-links {
+                display: none; flex-direction: column; align-items: stretch; gap: 0;
+                width: 100%; order: 3; background: var(--primary);
+                margin-top: 0.8rem; border-top: 1px solid rgba(255,255,255,0.15);
+            }
+            .nav-links.open { display: flex; }
+            .nav-links a { padding: 0.9rem 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+            .nav-links .btn-nav { border-radius: 6px; text-align: center; margin: 0.5rem; }
+            main { padding: 1rem; }
+            .flash-container { padding: 0 1rem; }
+        }
+
         /* Fix #1: Cart count badge */
         .cart-link { position:relative; }
         .cart-badge {
@@ -80,7 +98,8 @@
 <body>
 <nav>
     <a href="{{ url_for('index') }}" class="nav-brand">🥒 Pickles <span>& Snacks</span></a>
-    <div class="nav-links">
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+    <div class="nav-links" id="navLinks">
         <a href="{{ url_for('products') }}">Shop</a>
         <a href="{{ url_for('subscriptions') }}">Subscribe</a>
         {% if session.get('user_id') %}
@@ -130,6 +149,15 @@
             setTimeout(() => el.remove(), 500);
         });
     }, 4000);
+
+    // Mobile hamburger menu toggle
+    const navToggle = document.getElementById('navToggle');
+    const navLinks = document.getElementById('navLinks');
+    if (navToggle && navLinks) {
+        navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
+        // Close menu after tapping a link (better mobile UX)
+        navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navLinks.classList.remove('open')));
+    }
 </script>
 {% block extra_js %}{% endblock %}
 </body>
