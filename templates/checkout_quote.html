@@ -1,0 +1,12 @@
+<input type="hidden" name="ref" value="{{ref}}">
+{% for v,p,name,w,n,price in quote[1] %}<div class="order-line">{% set image=pack_photo(v) %}{% if image %}<img class="order-photo" src="/media/{{image[0]}}" alt="{{image[1]}}" width="48" height="48">{% endif %}{{name}} · {{w}} g × {{n}} · ₹{{'%.2f'|format(price*n/100)}}</div>{% endfor %}
+<div class="coupon-tools">
+<label>Coupon <input name="coupon" maxlength="32" placeholder="JAADI10" value="{{session.coupon}}"></label>
+<button name="coupon_action" value="apply" formnovalidate>Apply</button>
+<button class="link" name="coupon_action" value="clear" formnovalidate>Clear</button>
+</div>
+{% if notice %}<p role="status">{{notice}}</p>{% endif %}
+<p>Delivery is based on the product subtotal before coupons.</p>
+{% if session.coupon %}<p><b>{{session.coupon}} · ₹{{'%.2f'|format(quote[5]/100)}} off</b></p>{% endif %}
+<strong class="order-total">Delivery ₹{{'%.2f'|format(quote[2]/100)}} · Total ₹{{'%.2f'|format(quote[3]/100)}}</strong>
+<button id="place-order" type="submit">Place demo order</button>

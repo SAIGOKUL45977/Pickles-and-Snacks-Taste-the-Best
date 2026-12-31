@@ -1,5 +1,6 @@
-﻿.env
+.local/
+.venv/
+.env*
 __pycache__/
+*.log
 *.pyc
-venv/
-.DS_Store

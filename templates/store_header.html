@@ -1,0 +1,33 @@
+<div class="notice">{% if g.owner %}Owner preview · Browse only{% else %}Andhra pickles &amp; snacks <span>✦</span> Portfolio demo · No real orders{% endif %}</div>
+<header class="mast store-head">
+  <form action="/products" class="find" role="search">
+    <input type="search" name="search" placeholder="Search pickles and snacks" aria-label="Search store" maxlength="120">
+    <button aria-label="Search store">{{icon('search')}}</button>
+  </form>
+  <a href="/" class="wordmark"><img src="/static/jar.svg" width="34" height="39" alt="">Jaadi <i>&amp;</i> Crunch</a>
+  <div class="utilities">
+    {% if g.owner %}<a href="/admin/dashboard">Return to Admin</a>{% else %}
+    <a href="{{'/account' if g.auth else '/login'}}" aria-label="{{'My account' if g.auth else 'Sign in'}}">{{icon('user')}}</a>
+    <a href="/wishlist" aria-label="Wishlist">{{icon('heart')}}</a>
+    <a href="/cart" data-bag aria-label="Cart">{{icon('bag')}}<b data-count>{{g.count}}</b></a>{% endif %}
+  </div>
+  <details class="nav-switch"><summary aria-controls="store-links" aria-label="Menu">{{icon('menu')}}</summary></details>
+  <nav id="store-links" aria-label="Store">
+    <a href="/products">Shop all</a>
+    <a href="/products?category=Pickles&amp;food_type=Veg">Veg Pickles</a>
+    <a href="/products?category=Pickles&amp;food_type=Non-Veg">Non-Veg Pickles</a>
+    <a href="/products?category=Snacks">Snacks</a>
+    {% if not g.owner %}<a href="/subscriptions">Pantry Boxes</a>{% endif %}
+    <a href="/#story">Our Story</a>
+    {% if g.auth %}<a href="/my-orders">Orders</a>{% endif %}
+    {% if g.auth or g.owner %}<form method="post" action="/logout">{{csrf()}}<button class="link">Logout</button></form>{% endif %}
+  </nav>
+</header>
+{% if not g.owner and page in ['home','shop','wishlist','account','orders','plans'] %}
+<nav class="bottom" aria-label="Mobile shortcuts">
+<a href="/">{{icon('home')}}Home</a><a href="/products">{{icon('shop')}}Shop</a>
+<a href="/wishlist">{{icon('heart')}}Wishlist</a><a href="/account">{{icon('user')}}Account</a>
+<a href="/cart" data-bag>{{icon('bag')}}<b data-count>{{g.count}}</b>Cart</a>
+</nav>
+{% endif %}
+<script src="/static/store-menu.js" defer></script>

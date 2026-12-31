@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Jaadi &amp; Crunch · Store operations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf6ed;color:#183c31;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header{background:#12382e;color:#fffaf0}header>div,main{width:min(1100px,91%);margin:auto}
+header>div,.row,nav,.metric,.bars,.line{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header>div,.row,.line{justify-content:space-between}header>div{padding:24px 0}
+.logo,h1,h2,.metric strong{font: bold 26px Georgia,serif;letter-spacing:-.035em}.logo span{color:#f7bf6e}
+nav a{color:#fff;padding:7px 12px;border-radius:22px;font-weight:500}nav a[aria-current]{background:#ffda97;color:#15392e}
+a{color:#98411f;text-decoration:none;font-weight:650}a:hover{text-decoration:underline}
+main{padding:36px 0}small,.hint,time{color:#596d62}small{font-size:13px}h1{font-size:clamp(34px,5vw,52px);margin:4px 0 22px}h2{font-size:24px;margin:0 0 8px}
+.tag,em{display:inline-block;border-radius:30px;background:#e2eee1;color:#205439;padding:5px 12px;font:600 13px system-ui}
+em.warn{background:#fce6d5;color:#92360d}em.wait{background:#fff0c6;color:#805308}
+.grid,.split{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:0 0 18px}.split{grid-template-columns:1.5fr 1fr}
+article,section{background:#fffefa;border:1px solid #e5ded0;border-radius:17px;padding:22px;min-width:0}
+.metric{align-items:start;gap:3px;flex-direction:column}.metric strong{font-size:34px;margin:6px 0}.metric:first-child{background:#184837;color:white}.metric:first-child small{color:#dcece3}
+.line,summary{padding:15px 0;border-top:1px solid #e8e2d7}.line span:first-child{flex:1}
+.bars{align-items:end;flex-wrap:nowrap;justify-content:space-between;gap:5px;margin:26px 0 0}
+.bar{flex:1;text-align:center;font-size:13px}.bar i{display:block;background:#32765c;margin:6px auto;border-radius:6px 6px 0 0;width:72%}.bar:last-child i{background:#ce6537}
+summary{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr auto;align-items:center;cursor:pointer;gap:8px}
+summary:after{content:'+';font-size:22px}details[open] summary:after{content:'−'}summary:hover{background:#f8f4ea}
+.bill{padding:14px 20px;margin-bottom:18px;background:#faf5e9;border-radius:10px}.bill .line{padding:6px 0;border:0}
+select{font:inherit;background:white;padding:8px;border:1px solid #b8c2b8;border-radius:9px;color:inherit}label{margin-bottom:12px}
+footer{margin:25px 0;border-top:1px solid #dfd8cc;padding-top:15px;color:#566c61}
+@media(max-width:800px){.split{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}nav{gap:4px}nav a{padding:7px;font-size:14px}article,section{padding:15px}.grid{gap:8px}.metric strong{font-size:27px}.bar{font-size:10px}summary{grid-template-columns:1fr 1fr auto}summary time{grid-row:2}summary em{justify-self:start;grid-row:2}summary:after{grid-area:1/3/3/4}main{padding-top:20px}.line{gap:8px}.row{gap:8px}.bars{gap:1px}}
+</style>
+<header><div><div class="logo">Jaadi <span>&amp;</span> Crunch</div><nav aria-label="Store operations"></nav></div></header>
+<main><div class="row"><span class="tag">Recruiter demo · Read only</span><small>Fictional data · 21–27 Dec 2026</small></div>
+<h1 tabindex="-1"></h1><div id="content"></div>
+<footer>Portfolio preview · All records are fictional. Filters only change this view. No sign-in or payment is required.</footer></main>
+<script>
+'use strict';
+const packs=[
+ ['Avakaya',250,180,4],['Mango Pickle',500,210,17],['Lemon Pickle',250,90,0],
+ ['Chicken Pickle',250,349,11],['Mixture',100,80,3],['Murukku',250,140,19],
+ ['Gongura Pickle',500,240,14],['Prawn Pickle',250,449,9]];
+const orders=[
+ // day, pack index, quantity, state, payment, JAADI10
+ [27,0,2,'Processing','UPI',true],[27,5,1,'Confirmed','COD'],[27,3,1,'Shipped','Card'],
+ [26,7,1,'Shipped','COD'],[26,4,3,'Cancelled','UPI'],[26,6,2,'Delivered','Card'],
+ [25,1,2,'Delivered','COD',true],[25,2,2,'Delivered','UPI'],[24,3,2,'Delivered','UPI'],
+ [23,0,1,'Delivered','COD'],[23,5,2,'Delivered','Card'],[22,7,2,'Delivered','UPI',true],
+ [22,1,1,'Cancelled','COD'],[21,6,1,'Delivered','COD'],[21,4,4,'Delivered','UPI']
+].map(([day,i,qty,status,method,coupon],idx)=>{
+ const [name,g,price]=packs[i],subtotal=price*qty,discount=coupon?Math.round(subtotal*10)/100:0;
+ const payment=status==='Cancelled'?(method==='COD'?'Void':'Refunded'):method==='COD'&&status!=='Delivered'?'Awaiting collection':'Paid';
+ return {day,name,g,price,qty,status,method,subtotal,discount,total:subtotal-discount,payment,id:'JC-'+(1215-idx)};
+});
+const rupees=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
+const sum=rows=>rows.reduce((s,r)=>s+Math.round(r.total*100),0)/100;
+const valid=orders.filter(r=>r.status!=='Cancelled'),paid=orders.filter(r=>r.payment==='Paid');
+const low=packs.filter(p=>p[3]<=5).sort((a,b)=>a[3]-b[3]);
+const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>';
+const badge=(s,c='')=>'<em class="'+c+'">'+s+'</em>';
+const card=(name,value,note)=>'<article class="metric">'+name+'<strong>'+value+'</strong><small>'+note+'</small></article>';
+const grid=(...items)=>'<div class="grid">'+items.join('')+'</div>';
+function stock([name,g,price,n]){
+ return line('<b>'+name+'</b><br><small>'+g+' g · '+rupees(price)+'</small>',badge(n?n+' left':'Sold out',n===0?'warn':n<=5?'wait':''));
+}
+function receipt(r){
+ return '<details><summary><b>'+r.id+'</b><time>'+r.day+' Dec</time>'+badge(r.status,r.status==='Cancelled'?'warn':r.status==='Delivered'?'':'wait')+'<b>'+rupees(r.total)+'</b></summary><div class="bill">'+
+ line(r.name+' · '+r.g+' g × '+r.qty,rupees(r.subtotal))+(r.discount?line('JAADI10','−'+rupees(r.discount)):'')+
+ line('Delivery','Free')+line('Order total',rupees(r.total))+line(r.method,r.payment)+
+ (r.status==='Delivered'?line('Loyalty points','+'+Math.floor(r.total/100)):'')+'</div></details>';
+}
+function overview(){
+ const daily=Array.from({length:7},(_,i)=>sum(valid.filter(r=>r.day===21+i)));
+ const bars=daily.map((v,i)=>'<div class="bar">'+rupees(v)+'<i style="height:'+Math.round(126*v/Math.max(...daily))+'px"></i>'+ (21+i)+'</div>').join('');
+ return grid(card('Order value',rupees(sum(valid)),valid.length+' active or fulfilled'),card('Collected',rupees(sum(paid)),'Excludes refunds'),card('Orders',orders.length,'Including cancellations'),card('Stock alerts',low.length,'5 packs or fewer'))+
+ '<div class="split"><section><h2>Daily order value</h2><small>December · Excludes cancellations</small><div class="bars">'+bars+'</div></section><section><div class="row"><h2>Restock list</h2><a href="#inventory">Inventory →</a></div>'+low.map(stock).join('')+'</section></div>'+
+ '<section><div class="row"><h2>Latest orders</h2><a href="#orders">All orders →</a></div>'+orders.slice(0,4).map(receipt).join('')+'</section>';
+}
+const routes={overview:'Store overview',orders:'Orders',inventory:'Inventory'};
+const content=document.querySelector('#content');
+function render(){
+ const key=Object.hasOwn(routes,location.hash.slice(1))?location.hash.slice(1):'overview';
+ document.querySelector('nav').innerHTML=Object.keys(routes).map(k=>'<a href="#'+k+'" '+(k===key?'aria-current="page"':'')+'>'+(k==='overview'?'Overview':routes[k])+'</a>').join('');
+ const title=document.querySelector('h1');title.textContent=routes[key];
+ if(key==='overview')content.innerHTML=overview();
+ else{
+ const sales=key==='orders', options=sales?['All','Confirmed','Processing','Shipped','Delivered','Cancelled']:['All','Low stock','Sold out','Well stocked'];
+ content.innerHTML='<section><div class="row"><label>Filter by status <select>'+options.map(o=>'<option>'+o+'</option>').join('')+'</select></label><small role="status"></small></div><p class="hint">'+(sales?'Open an order to see the receipt and payment status.':'Low stock means 1–5 units. Well stocked means more than 5 units.')+'</p><div id="list"></div></section>';
+ const select=content.querySelector('select');
+ function filter(){
+ const s=select.value,rows=sales?orders.filter(r=>s==='All'||r.status===s):packs.filter(p=>s==='All'||(p[3]===0?'Sold out':p[3]<=5?'Low stock':'Well stocked')===s);
+ content.querySelector('[role=status]').textContent=rows.length+(sales?" order":" pack size")+(rows.length===1?"":"s");
+ document.querySelector('#list').innerHTML=rows.map(sales?receipt:stock).join('');
+ }
+ select.onchange=filter;filter();
+ }
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',render);render();
+</script></html>

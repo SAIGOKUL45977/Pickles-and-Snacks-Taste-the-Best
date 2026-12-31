@@ -1,0 +1,49 @@
+<div class="trail"><a href="/">Home</a> / <a href="/products">Shop</a> / {{p.Name}}</div>
+<section class="detail">
+  <div class="gallery">
+    {% set demo=p.ProductID=='P006' and not p.gallery %}
+    {% set frames=[('/static/art/avakaya.webp','Avakaya jar and raw mango'),('/static/art/P006.webp','Mustard and chilli on mango pieces'),('/static/art/serving.webp','Avakaya with rice')] if demo else [] %}
+    {% for id,alt in p.gallery %}{% set _=frames.append(('/media/'~id,alt)) %}{% endfor %}
+    <button type="button" class="enlarge" aria-label="Enlarge product image">
+      {% if demo %}<img class="product-image" src="{{frames[0][0]}}" alt="{{frames[0][1]}}">{% else %}{{photo(p)}}{% endif %}{{icon('zoom')}}
+    </button>
+    {% if frames|length>1 %}<div class="thumbs">{% for src,alt in frames %}
+    <button type="button" aria-pressed="{{'true' if loop.first else 'false'}}"><img width="66" height="66" src="{{src}}" alt="{{alt}}"></button>
+    {% endfor %}</div>{% endif %}
+    {% if not p.gallery %}<span class="caption">AI concept image · Pack shown for illustration</span>{% endif %}
+    <dialog class="zoom"><button aria-label="Close image" type="button">{{icon('close')}}</button><img alt=""></dialog>
+  </div>
+  <div class="recipe">
+    <span class="mark {{'meat' if p.FoodType=='Non-Veg'}}">{{p.FoodType}}</span> · {{p.Category}}
+    <h1>{{p.Name}}</h1>
+    <p class="taste">{{p.Description}}</p>
+    <div class="price-line"><strong>₹{{v.Price}}</strong>
+      <small>₹{{v|per100}} per 100 g</small><span>{{v.Stock ~ (' pack left' if v.Stock==1 else ' packs left') if v.Stock else 'Sold out'}}</span>
+    </div>
+    <b>Choose a pack</b><nav class="sizes" aria-label="Pack weight">
+      {% for opt in p.Variants %}
+      <a {% if opt==v %}aria-current="true"{% endif %} href="?variant_id={{opt.VariantID}}">{{opt.WeightLabel}}{{' · sold out' if not opt.Stock}}</a>
+      {% endfor %}
+    </nav>
+    {% if v.Stock and not g.owner and not remaining %}<p id="pack-limit">Cart limit reached for this pack. <a href='/cart'>Review cart</a></p>{% endif %}
+    {% if v.Stock and not g.owner %}
+    <form class="buy" method="post" action="/cart">{{csrf()}}
+      <input type="hidden" name="variant" value="{{v.VariantID}}">
+      <span class="dock-info">{{v.WeightLabel}}<b>₹{{v.Price}}</b></span>
+      <label>Qty <input aria-label="Quantity" type="number" min="1" data-limit="{{[v.Stock,cart_limit]|min}}" max="{{remaining or 1}}" {{ "disabled" if not remaining }} required value="1" name="qty"></label>
+      <button name="mode" value="add" {{ "disabled" if not remaining }}>{{icon("bag")}} {{ "Add to cart" if remaining else "At cart limit" }}</button>
+    </form>
+    {% endif %}
+    {% if not g.owner %}
+      {% if g.auth %}<form method="post" action="/wishlist">{{csrf()}}<input type="hidden" name="product" value="{{p.ProductID}}"><button class="link" {% if saved %}name="remove" value="yes"{% endif %}>{{'Remove from wishlist' if saved else 'Save to wishlist'}}</button></form>
+      {% else %}<a class="save" href="/login">Sign in to save</a>{% endif %}
+    {% endif %}
+    {% if p.ingredients %}<p><b>Ingredients</b> {{p.ingredients}}</p>{% endif %}
+    {% if p.allergens %}<p><b>Allergens</b> {{p.allergens}}</p>{% endif %}
+
+    {% if demo %}
+    <details class="tips" open><summary>How to serve</summary>Mix a spoonful into hot rice with a little ghee, or serve alongside curd rice or dal.</details>
+    <details class="tips"><summary>Choosing a size</summary>Try 250 g for your first jar. Compare the price per 100 g to pick a larger pack for the family.</details>
+    {% endif %}
+  </div>
+</section>

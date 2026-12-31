@@ -1,0 +1,51 @@
+{% if not editing %}
+<a class="btn" href="/admin/products/new">Add product</a>
+{% for id,name,active,n,total,price in catalogue %}
+<div class="desk"><strong>{{name}} · {{id}}</strong>{{'Live' if active else 'Archived'}} · {{n}} packs · {{total}} units · from ₹{{price}} <a href="/admin/products/{{id}}">Edit</a></div>
+{% endfor %}
+{% else %}
+<a href="/admin/products">← All products</a>
+{% if error %}<p role="alert">{{error}} No changes saved. The form shows saved values.</p>{% endif %}
+{% macro pack(row) %}
+<div class="pack">
+<label>Weight (g)<input name="grams" type="number" min="1" max="999999" required {% if row %}readonly value="{{row[1]}}"{% endif %}></label>
+<label>Price (₹)<input name="price" type="number" min=".01" step=".01" max="9999999.99" required value="{{row[2] if row else ''}}"></label>
+<label>Stock<input name="stock" type="number" min="0" max="9999999" required value="{{row[3] if row else 0}}"></label>
+<input type="hidden" name="version" value="{{row[4] if row else ''}}">
+{% if not row %}<button type="button" class="link" onclick="this.parentNode.remove()">Remove</button>{% endif %}
+</div>
+{% endmacro %}
+<form class="editor" enctype="multipart/form-data" method="post">
+{{csrf()}}<input type="hidden" name="revision" value="{{p[8] if p else ''}}">
+<div><section class="box"><h3>{{p[0] if p else 'New product'}}</h3>
+<label>Product name<input required maxlength="90" name="name" value="{{p[1] if p else ''}}"></label>
+<div class="row">{% for key,title,opts,ix in [('category','Category',['Pickles','Snacks'],2),('diet','Diet',['Veg','Non-Veg'],3)] %}
+<label>{{title}}<select name="{{key}}">{% for x in opts %}<option {{'selected' if p and p[ix]==x}}>{{x}}</option>{% endfor %}</select></label>{% endfor %}</div>
+<label>Description<textarea required maxlength="900" name="description">{{p[4] if p else ''}}</textarea></label>
+{% for key,title,i in [('ingredients','Ingredients',5),('allergens','Allergens',6)] %}<label>{{title}}<input maxlength="500" name="{{key}}" value="{{p[i] or '' if p else ''}}"></label>{% endfor %}
+</section>
+<section class="box"><h3>Pack sizes</h3>
+<p>Each size has its own price and inventory. Existing weights stay fixed.</p>
+<div id="packs">{% for row in packs %}{{pack(row)}}{% else %}{{pack(None)}}{% endfor %}</div>
+<template id="extra-pack">{{pack(None)}}</template>
+<button type="button" class="link" onclick="document.querySelector('#packs').append(document.querySelector('#extra-pack').content.cloneNode(true))">+ Add weight</button>
+{% if p %}<label>Reason for changing stock<input name="reason" maxlength="180"></label>{% endif %}
+</section></div>
+<div><section class="box"><h3>Product photos</h3>
+<p>Up to five still JPEG, PNG or WebP photos. Maximum 2 MB and 12 MP each.</p>
+<p>Upload a shared cover first. After saving, assign other photos to individual weights. Use only images you own or have permission to use.</p>
+{% for iid,primary,variant,alt,source in photos %}<div class="photo-edit"><img src="/media/{{iid}}" alt="Photo {{loop.index}}" width="85">
+<label><input type="radio" name="cover" value="{{iid}}" {{'checked' if primary}}> Cover</label>
+<label><input type="checkbox" name="remove" value="{{iid}}"> Remove</label>
+<label>Show for<select name="pack_{{iid}}"><option value="">All weights</option>
+{% for row in packs %}<option value="{{row[0]}}" {{'selected' if variant==row[0]}}>{{row[1]}} g</option>{% endfor %}</select></label>
+<label>Photo description<input name="alt_{{iid}}" maxlength="160" value="{{alt}}"></label>
+<label>Source and permission<input name="source_{{iid}}" maxlength="180" value="{{source}}"></label></div>{% endfor %}
+<label>Upload photos<input type="file" multiple name="photos" accept="image/jpeg,image/png,image/webp" {{'required' if not p}}></label>
+<label><input type="radio" name="cover" value="upload" {{'checked' if not photos}}> Use first upload as cover</label>
+{% if p and not photos %}<p>The demo illustration stays until you upload a photo.</p>{% endif %}
+</section>
+<section class="box"><label>Store visibility<select name="visibility"><option value="live">Live</option><option value="archive" {{'selected' if p and not p[7]}}>Archived</option></select></label>
+<button>Save product</button> {% if p and p[7] %}<a href="/product/{{p[0]}}">Preview</a>{% endif %}</section></div>
+</form>
+{% endif %}

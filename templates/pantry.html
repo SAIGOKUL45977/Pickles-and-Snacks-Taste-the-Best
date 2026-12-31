@@ -1,0 +1,54 @@
+<div class="kicker">Jaadi &amp; Crunch</div>
+<h1>{{'Snacks' if filters.category=='Snacks' else ((filters.food_type or '')+' Pickles')|trim if filters.category=='Pickles' else 'Shop all'}}</h1>
+<form class="pantry-search" role="search" action="/products">
+  <label>Product name
+    <input id="product-search" type="search" name="search" maxlength="120" placeholder="Try mango or murukku" value="{{filters.search or ''}}">
+  </label>
+  {% for key,label,values,all in [('category','Category',['Pickles','Snacks'],'All categories'),('food_type','Diet',['Veg','Non-Veg'],'All diets')] %}
+  <label>{{label}}
+    <select name="{{key}}">
+      <option value="">{{all}}</option>
+      {% for val in values %}<option {{'selected' if filters[key]==val}}>{{val}}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <button>Search</button>
+  <a href="/products">Clear all</a>
+</form>
+{% if items %}
+<div class="sortline"><p class="result-count" role="status">{{items|length}} product{{'s' if items|length!=1}}{% if filters.search %} matching “{{filters.search}}”{% endif %}</p>
+<label hidden id="sort-label">Sort by <select id="sort"><option value="default">Featured</option><option value="asc">Price, low to high</option><option value="desc">Price, high to low</option><option value="name">Name, A to Z</option></select></label></div>
+<section class="grid products" aria-label="Products">
+{% for p in items %}
+  {% set v=p.best %}
+  <article class="sale" data-index="{{loop.index}}" data-name="{{p.Name}}">
+    <a href="/product/{{p.ProductID}}" data-product>{{photo(p)}}<span class="mark {{'meat' if p.FoodType=='Non-Veg'}}">{{p.FoodType}}</span><h2>{{p.Name}}</h2></a>
+    <p>{{p.Description}}</p>
+    {% if v %}
+    <form method="post" action="/cart" class="quick">{{csrf()}}
+      <div class="choice">
+        <select aria-label="{{p.Name}} weight" name="variant">
+        {% for pack in p.Variants %}<option value="{{pack.VariantID}}" data-price="{{pack.Price}}" data-unit="{{pack|per100}}"
+          data-image="{{'/media/'~pack.cover[0] if pack.cover else '/static/art/'~p.ProductID~'.webp'}}" data-alt="{{pack.cover[1] if pack.cover else p.Name}}"
+          {{'selected' if pack==v}} {{'disabled' if not pack.Stock}}>{{pack.WeightLabel}} · ₹{{pack.Price}}{{' · Sold out' if not pack.Stock}}</option>{% endfor %}
+        </select>
+        <small>₹<span data-rate>{{v|per100}}</span> / 100 g</small>
+      </div>
+      {% if not g.owner %}<input type="hidden" name="qty" value="1"><button name="mode" value="add">{{icon('bag')}} Add to cart</button>{% endif %}
+    </form>
+    {% else %}<strong>Sold out</strong>{% endif %}
+  </article>
+{% endfor %}
+</section>
+{% else %}
+<section class="search-help" aria-labelledby="no-results">
+  <h2 id="no-results" tabindex="-1" autofocus>No matching products{% if filters.search %} for “{{filters.search}}”{% endif %}</h2>
+  {% if alternatives %}
+  <p>Try one of these searches. Each has results.</p>
+  {% elif filters.search %}<p>Check the spelling or try a shorter product name.</p>
+  {% elif filters.category or filters.food_type %}<p>Try a different category or diet.</p>
+  {% else %}<p>The pantry is empty right now. Please check back later.</p>{% endif %}
+  {% for label,params in alternatives %}<a href="{{url_for('shop',**params)}}">{{label}}</a>{% endfor %}
+  {% if filters.search %}<a href="#product-search">Edit search</a>{% endif %}
+</section>
+{% endif %}

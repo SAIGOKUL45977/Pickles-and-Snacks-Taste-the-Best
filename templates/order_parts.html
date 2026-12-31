@@ -1,0 +1,25 @@
+{% macro pack(pid,variant,name,weight,qty,amount=none) %}
+  {% set pic=pack_photo(variant) %}
+  <div class="bought-pack">
+    {% if pic %}<img width="72" height="72" src="/media/{{pic[0]}}" alt="">
+    {% elif pid in ['P001','P002','P003','P004','P005','P006','P007','P008','P009','P010','P011','P012','P013','P014','P015'] %}
+    <img width="72" height="72" src="/static/art/{{pid}}.webp" alt="">
+    {% else %}<img class="jar-fallback" width="72" height="72" src="/static/jar.svg" alt="">{% endif %}
+    <div><strong>{{name}}</strong><span>{{'1 kg' if weight==1000 else weight|string ~ ' g'}} × {{qty}}</span></div>
+    {% if amount is not none %}<b>₹{{amount}}</b>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro payment(state,method,status,total) -%}
+  {% if total==0 %}No payment required
+  {% elif state=='void' %}No payment due
+  {% elif state=='refund_due' %}Demo refund pending
+  {% elif state=='refunded' %}Demo refund completed
+  {% elif state=='paid' %}Demo payment received
+  {% elif method=='COD' and status!='Delivered' %}Pay ₹{{total}} on delivery
+  {% else %}Payment pending{% endif %}
+{%- endmacro %}
+
+{% macro reference(oid) -%}
+{{'Pantry box' if oid.startswith('BOX-') else 'Order'}} #{{oid.split('-')[-1][:8]}}
+{%- endmacro %}

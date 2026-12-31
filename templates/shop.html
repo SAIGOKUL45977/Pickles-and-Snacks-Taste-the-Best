@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{% set titles={'reset':'Reset password','offline':'Save recovery code','home':'Andhra pantry','shop':'Our pantry','login':'Sign in','register':'Create demo account',
+'cart':'Your cart','checkout':'Checkout','account':'My account','address':'Edit address' if row else 'Add address',
+'points':'Loyalty points','orders':'My orders','wishlist':'Wishlist','plans':'Pantry boxes','error':'Check your details'} %}
+<link rel="icon" href="/static/jar.svg"><title>{% if page=='detail' %}{{head[0]}} · {{oid}}{% elif page=='product' %}{{p.Name}} · {{v.WeightLabel}}{% else %}{{titles[page]}}{% if page=='shop' and filters.search %} · {{filters.search}}{% endif %}{% endif %} | Jaadi &amp; Crunch</title><link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/pantry.css">
+{% if page in ('orders','detail') %}<link rel="stylesheet" href="/static/customer-orders.css">{% endif %}
+<script defer src="/static/pantry.js"></script>
+<body class="page-{{page}}">
+{% from 'icons.html' import icon %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{g.csrf}}">{% endmacro %}
+{% macro photo(p) %}{% if p.gallery %}<img class="product-image" src="/media/{{p.gallery[0][0]}}" alt="{{p.gallery[0][1]}}">{% else %}<img class="product-image" src="/static/art/{{p.ProductID}}.webp" alt="{{p.Name}} · concept image" width="400" height="400" loading="lazy">{% endif %}{% endmacro %}
+<a class="skip-store" href="#content">Skip to content</a>
+{% include 'store_header.html' %}
+<main id="content" tabindex="-1">
+{% if held %}<p class="box" role="status">Your subscription box is on hold. <a href="/subscriptions">Review the delivery</a></p>{% endif %}
+{% for kind,msg in get_flashed_messages(with_categories=true) %}
+  {% if kind=='validation' %}<p role="alert" tabindex="-1" autofocus>{{msg}}</p>
+  {% else %}<p role="status">{{msg}}</p>{% endif %}
+{% endfor %}
+{% if page=='points' %}{% include 'points.html' %}{% elif page in ['address','account'] %}{% include 'account.html' %}{% elif page=='home' %}
+{% include 'home.html' %}
+{% elif page=='shop' %}
+{% include 'pantry.html' %}
+{% elif page=='product' %}
+{% include 'pack_detail.html' %}
+<h2>Reviews</h2>{% if reviews %}<strong>{{'%.1f'|format(rating)}} / 5</strong>{% for stars,comment in reviews %}<p>{{stars}} / 5 · {{comment}}</p>{% endfor %}{% else %}No published reviews yet.{% endif %}
+{% elif page=='wishlist' %}
+<h1>Wishlist</h1><div class="grid">{% for p in items %}<article><a href="/product/{{p.ProductID}}">{{photo(p)}}<h3>{{p.Name}}</h3></a><form method="post">{{csrf()}}<input type="hidden" name="product" value="{{p.ProductID}}"><button class="link" name="remove" value="yes">Remove</button></form></article>{% else %}Save products from a product page.{% endfor %}</div>
+{% elif page=='plans' %}{% include 'plans.html' %}
+{% elif page=='reset' %}
+<form method="post" class="panel">{{csrf()}}<h1>Reset password</h1><p>Use the offline code you saved in My account. This local demo does not send email.</p>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<label>Email<input name="email" type="email" required></label><label>Recovery code<input name="code" type="password" required autocomplete="off"></label>
+<label>New demo password<input name="password" type="password" minlength="15" maxlength="256" required autocomplete="new-password"></label>
+<button>Reset and sign out everywhere</button><a href="/login">Back to sign in</a></form>
+{% elif page=='offline' %}
+<div class="panel"><h2>Save this code offline</h2><p>It appears once. Anyone with this code and your email can reset this demo account.</p>
+<code id="offline">{{code}}</code><a href="/account">Back to my account</a></div><script>addEventListener('pagehide',()=>document.querySelector('#offline').textContent='')</script>
+{% elif page in ['login','register'] %}
+<form method="post" class="panel">{{csrf()}}<h1>{{'Sign in' if page=='login' else 'Create demo account'}}</h1><p>Use fictional details only.</p>{% if page=='register' %}<label>Name<input required name="name"></label>{% endif %}<label>Email<input type="email" name="email" required></label><label>Demo password · 15+ characters<input type="password" name="password" minlength="15" maxlength="256" required></label><button>Continue</button>
+{% if page=='login' %}<a href="/register{% if box %}?box={{box}}{% endif %}">Create account</a><a href="/reset-password">Forgot password?</a>{% else %}<a href="/login{% if box %}?box={{box}}{% endif %}">Sign in</a>{% endif %}</form>
+{% elif page=='cart' %}
+<h1>Your cart</h1>
+{% if pending %}{% include 'guest_cart.html' %}{% endif %}
+{% include 'basket.html' %}
+{% elif page=='checkout' %}
+{% include 'order_checkout.html' %}
+{% elif page=='orders' %}{% include 'customer_orders.html' %}
+{% elif page=='detail' %}{% include 'order_receipt.html' %}
+{% if head[0]=='Delivered' %}{% for line,name,rating,comment in lines %}<form action="/reviews" method="post" class="panel product-review">{{csrf()}}<input type="hidden" name="line" value="{{line}}"><h3>Review {{name}}</h3><label>Stars<input name="rating" type="number" value="{{rating or 5}}" min="1" max="5" required></label><label>Comment<input name="comment" maxlength="600" value="{{comment or ''}}"></label><button>Submit review</button></form>{% endfor %}{% endif %}
+{% else %}<h1 tabindex="-1" autofocus>Please check your details</h1> {% if request.endpoint=='checkout' %}<p>Order not placed. Review the current prices, delivery fee, coupon and address before trying again.</p>{% else %}<p>The request could not be completed. Check your sign-in, form details or current pack availability.</p>{% endif %}{% if request.endpoint=='login' %}<a href="{{request.path}}">Try again</a>{% else %}<a href="/cart">Review cart</a> · <a href="/login">Sign in</a>{% endif %}{% endif %}
+</main>
+{% include "store_footer.html" %}
+{% if not g.owner and page in ['shop','home','product','wishlist'] %}
+<dialog id="cart-panel" aria-labelledby="bag-title">
+<div class="panelbar"><h2 id="bag-title">Your cart</h2><button type="button" data-close aria-label="Close cart">{{icon('close')}}</button></div>
+<div id="bag-inner" aria-live="polite"></div>
+</dialog>
+{% endif %}
+</body></html>

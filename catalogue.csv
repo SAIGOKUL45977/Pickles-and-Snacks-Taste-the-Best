@@ -1,0 +1,34 @@
+product_id,concept_code,product,category,food_type,weight_grams,proposed_sku,demo_inr,stock,homepage_rank,proposed_description
+P001,MNG,Mango Pickle,Pickles,Veg,250,JC-MNG-250,120,12,,"Sun-dried mango with a mellow, fruity tang."
+P001,MNG,Mango Pickle,Pickles,Veg,500,JC-MNG-500,220,12,,"Sun-dried mango with a mellow, fruity tang."
+P001,MNG,Mango Pickle,Pickles,Veg,1000,JC-MNG-1000,400,12,,"Sun-dried mango with a mellow, fruity tang."
+P002,LEM,Lemon Pickle,Pickles,Veg,250,JC-LEM-250,90,12,,Bright lemon with a gentle hint of spice.
+P002,LEM,Lemon Pickle,Pickles,Veg,500,JC-LEM-500,165,12,,Bright lemon with a gentle hint of spice.
+P003,GAR,Garlic Pickle,Pickles,Veg,250,JC-GAR-250,150,12,,Garlic cloves coated in savoury masala.
+P003,GAR,Garlic Pickle,Pickles,Veg,500,JC-GAR-500,280,12,,Garlic cloves coated in savoury masala.
+P004,MUR,Murukku,Snacks,Veg,100,JC-MUR-100,60,12,3,Crisp rice flour spirals dotted with sesame.
+P004,MUR,Murukku,Snacks,Veg,250,JC-MUR-250,140,12,3,Crisp rice flour spirals dotted with sesame.
+P005,MIX,Mixture,Snacks,Veg,100,JC-MIX-100,80,12,,"Crunchy sev, peanuts and fried lentils."
+P005,MIX,Mixture,Snacks,Veg,250,JC-MIX-250,185,12,,"Crunchy sev, peanuts and fried lentils."
+P006,AVK,Avakaya Pickle,Pickles,Veg,250,JC-AVK-250,180,12,1,"Tart raw mango, bold mustard and red chilli."
+P006,AVK,Avakaya Pickle,Pickles,Veg,500,JC-AVK-500,330,12,1,"Tart raw mango, bold mustard and red chilli."
+P006,AVK,Avakaya Pickle,Pickles,Veg,1000,JC-AVK-1000,620,12,1,"Tart raw mango, bold mustard and red chilli."
+P007,GON,Gongura Pickle,Pickles,Veg,250,JC-GON-250,130,12,4,Sour sorrel leaves with a sharp chilli kick.
+P007,GON,Gongura Pickle,Pickles,Veg,500,JC-GON-500,240,12,4,Sour sorrel leaves with a sharp chilli kick.
+P007,GON,Gongura Pickle,Pickles,Veg,1000,JC-GON-1000,450,12,4,Sour sorrel leaves with a sharp chilli kick.
+P008,CHA,Chakli,Snacks,Veg,100,JC-CHA-100,70,12,,"Ridged, crunchy spirals with warming spices."
+P008,CHA,Chakli,Snacks,Veg,250,JC-CHA-250,160,12,,"Ridged, crunchy spirals with warming spices."
+P009,CHK,Chicken Pickle,Pickles,Non-Veg,250,JC-CHK-250,349,12,2,Boneless chicken with roasted Andhra spices.
+P009,CHK,Chicken Pickle,Pickles,Non-Veg,500,JC-CHK-500,649,12,2,Boneless chicken with roasted Andhra spices.
+P010,PRW,Prawn Pickle,Pickles,Non-Veg,250,JC-PRW-250,449,12,5,Coastal prawns with garlic and red chilli.
+P010,PRW,Prawn Pickle,Pickles,Non-Veg,500,JC-PRW-500,849,12,5,Coastal prawns with garlic and red chilli.
+P011,TOM,Tomato Pickle,Pickles,Veg,250,JC-TOM-250,130,12,,Slow-cooked tomatoes with a tangy finish.
+P011,TOM,Tomato Pickle,Pickles,Veg,500,JC-TOM-500,240,12,,Slow-cooked tomatoes with a tangy finish.
+P012,GIN,Ginger Pickle,Pickles,Veg,250,JC-GIN-250,199,12,,Tangy ginger with chilli and tamarind.
+P012,GIN,Ginger Pickle,Pickles,Veg,500,JC-GIN-500,370,12,,Tangy ginger with chilli and tamarind.
+P013,MUT,Mutton Pickle,Pickles,Non-Veg,250,JC-MUT-250,499,12,,Tender mutton with peppery chilli heat.
+P013,MUT,Mutton Pickle,Pickles,Non-Veg,500,JC-MUT-500,949,12,,Tender mutton with peppery chilli heat.
+P014,CHE,Andhra Chekkalu,Snacks,Veg,100,JC-CHE-100,75,12,6,Thin rice crackers studded with split lentils.
+P014,CHE,Andhra Chekkalu,Snacks,Veg,250,JC-CHE-250,175,12,6,Thin rice crackers studded with split lentils.
+P015,BOO,Kara Boondi,Snacks,Veg,100,JC-BOO-100,65,12,,Crispy spiced gram flour pearls.
+P015,BOO,Kara Boondi,Snacks,Veg,250,JC-BOO-250,150,12,,Crispy spiced gram flour pearls.

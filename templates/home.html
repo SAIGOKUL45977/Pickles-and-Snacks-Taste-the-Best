@@ -1,0 +1,22 @@
+<section class="feature">
+  <img src="/static/art/avakaya.webp" alt="Jaadi & Crunch Avakaya with raw mango, mustard and dried chillies" width="1536" height="1024" fetchpriority="high">
+  <div class="feature-copy">
+    <div class="kicker">The Andhra pantry</div>
+    <h1>A spoonful<br>of <em>Andhra.</em></h1>
+    <p>From fiery mango pickle to crisp murukku, bring the flavours of Andhra to your table.</p>
+    <div class="actions"><a class="solid" href="/products">Shop now {{icon('arrow')}}</a>{% if items|selectattr('ProductID','equalto','P006')|list %}<a class="under" href="/product/P006">Explore Avakaya</a>{% endif %}</div>
+  </div>
+</section>
+<div class="wrap">
+<section class="ranges"><h2>Shop by category</h2>
+<nav aria-label="Collections">{% for name,pic,query in [('Veg Pickles','P006','Pickles&food_type=Veg'),('Non-Veg Pickles','P009','Pickles&food_type=Non-Veg'),('Snacks','P004','Snacks')] %}
+<a href="/products?category={{query}}"><img src="/static/art/{{pic}}.webp" alt=""><span>{{name}}</span>{{icon('arrow')}}</a>
+{% endfor %}</nav></section>
+{% if items %}<section class="best"><div class="kicker">From the pantry</div><h2>Bestsellers</h2>
+<div class="display-grid">{% for p in items %}<article>{{photo(p)}}<h3>{{p.Name}}</h3><p>{{p.Description}}</p></article>{% endfor %}</div>
+<a class="solid" href="/products">View all products {{icon('arrow')}}</a></section>{% endif %}
+<section id="story"><img loading="lazy" src="/static/art/serving.webp" alt="Avakaya served over warm rice">
+<div><div class="kicker">Our story</div><h2>It starts with a jar.</h2>
+<p>In Telugu, a jaadi is a jar. Ours holds the sharp bite of raw mango, the heat of chilli and the mustard that gives Avakaya its kick. The crunch comes from the snacks we reach for at tea time.</p>
+{% if not g.owner %}<a href="/subscriptions" class="under">Explore pantry boxes {{icon('arrow')}}</a>{% endif %}</div></section>
+</div>

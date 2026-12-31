@@ -1,0 +1,15 @@
+{% macro icon(name) -%}
+<svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+{% if name=='bag' %}<path d="M4 7h16l1 14H3zM8 9V6a4 4 0 0 1 8 0v3"/>
+{% elif name=='user' %}<circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>
+{% elif name=='heart' %}<path d="M12 21 3.4 12C-1.2 6 6-1 12 6c6-7 13.2 0 8.6 6Z"/>
+{% elif name=='search' %}<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/>
+{% elif name=='menu' %}<path d="M2 6h20M2 12h20M2 18h20"/>
+{% elif name=='close' %}<path d="m5 5 14 14M19 5 5 19"/>
+{% elif name=='arrow' %}<path d="M3 12h18m-7-7 7 7-7 7"/>
+{% elif name=='home' %}<path d="M2 11 12 2l10 9m-18-1v11h6v-7h4v7h6V10"/>
+{% elif name=='shop' %}<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+{% elif name=='zoom' %}<circle cx="10" cy="10" r="7.5"/><path d="M10 7v6m-3-3h6m3 6 6 6"/>
+{% elif name=='leaf' %}<path d="M5 19C-2 7 15 7 20 2c2 12-3 20-15 17Zm-3 3 13-12"/>
+{% endif %}</svg>
+{%- endmacro %}

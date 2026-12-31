@@ -1,0 +1,34 @@
+<footer class="store-foot">
+  <div class="foot-grid">
+    <div class="foot-name">
+      <a href="/">Jaadi &amp; Crunch</a>
+      <p>Andhra pickles and snacks</p>
+    </div>
+    <nav aria-label="Pantry shortcuts">
+      <h2>Pantry</h2>
+      <a href="/products">Shop all products</a>
+      {% if g.owner %}
+        <a href="/admin/dashboard">Back to dashboard</a>
+      {% else %}
+        <a href="/subscriptions">Pantry boxes</a>
+        <a href="/#story">Our story</a>
+        <a href="/my-orders">{{ 'My orders' if g.auth else 'Sign in for orders' }}</a>
+      {% endif %}
+    </nav>
+    <div class="foot-help">
+      <h2>Order help</h2>
+      <details>
+        <summary>Delivery fees and timing</summary>
+        <p>Check your cart for the delivery fee. Review the final total at checkout. Open the order in My orders to see the estimated delivery date.</p>
+      </details>
+      <details>
+        <summary>How to cancel an order</summary>
+        <p>Open the order in My orders. If cancellation is available, select the cancellation option and confirm. This cancels every item in the order.</p>
+      </details>
+    </div>
+  </div>
+  <div class="foot-demo">
+    <p><strong>Portfolio demo</strong> · AI-generated product imagery · No real payments or deliveries</p>
+    <a href="/static/Jaadi-Recruiter-Demo.html" target="_blank" rel="noopener noreferrer">Explore the recruiter demo <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3h9v9"/></svg><span class="foot-tab"> (opens in a new tab)</span></a>
+  </div>
+</footer>

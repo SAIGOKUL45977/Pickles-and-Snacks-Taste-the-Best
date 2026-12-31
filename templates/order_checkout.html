@@ -1,0 +1,21 @@
+<h1>Demo checkout</h1>
+<p>Use fictional details. No real payment or delivery will occur.</p>
+<form id="checkout" method="post" action="/checkout" class="order-layout">{{csrf()}}
+  <section class="order-card">
+    <h2>Delivery</h2>
+    {% include 'contact.html' %}
+    <h2>Payment</h2>
+    <div class="payment-fields">
+    {% for key,label,options in [('method','Payment method',['COD','UPI','Card','NetBanking']),('result','Simulated result',['success','failed','cancelled'])] %}
+      <label>{{label}}<select name="{{key}}">{% for choice in options %}<option value="{{choice}}" {{'selected' if request.form.get(key)==choice}}>{{'Cash on delivery' if choice=='COD' else choice}}</option>{% endfor %}</select></label>
+    {% endfor %}
+    </div>
+    <p>For cash on delivery, choose success. Other methods can simulate a failed or cancelled payment.</p>
+  </section>
+  <section class="order-card order-review">
+    <h2>Order summary</h2>
+    <div id="quote" aria-live="polite" aria-atomic="true">{% include 'checkout_quote.html' %}</div>
+    <div id="quote-error" role="alert"></div>
+  </section>
+</form>
+<script src="/static/checkout.js"></script>

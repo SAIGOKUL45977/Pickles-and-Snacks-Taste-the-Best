@@ -1,0 +1,30 @@
+<a href="/account">← My account</a>
+<h1>Loyalty points</h1>
+<section class="points-card" aria-label="Points summary">
+  <div><small>Current balance</small><h2>{{balance}} point{{'s' if balance != 1}}</h2></div>
+  <div>Earned <strong>{{earned}}</strong></div>
+  <div>Reversed <strong>{{reversed_points}}</strong></div>
+</section>
+<p>Earn 1 point per full ₹100 paid on each delivered order, including delivery after discounts.
+Cash orders earn points once payment is collected. Refunded points are deducted.</p>
+<p>Demo points have no cash value. Redemption is unavailable.</p>
+<h2>Points history</h2>
+{% if entries %}
+<ol class="ledger box">
+{% for oid,stamp,amount,reason in entries %}
+  <li><div><strong>{{'Order reward' if reason=='award' else 'Refund reversal'}}</strong>
+  <br><a href="{{url_for('detail',oid=oid)}}">{{oid}}</a>
+  <br><small>{{stamp.strftime('%d %b %Y · %H:%M')}} IST</small></div>
+  <strong class="{{reason}}">{{'%+d'|format(amount)}}</strong></li>
+{% endfor %}
+</ol>
+{% if pages>1 %}
+<nav aria-label="Points history">
+{% if number>1 %}<a href="{{url_for('points',page=number-1)}}">← Newer</a>{% endif %}
+Page {{number}} of {{pages}}
+{% if number<pages %}<a href="{{url_for('points',page=number+1)}}">Older →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="box"><p>No points yet. Your first eligible order will appear here.</p><a href="/my-orders">View orders →</a></div>
+{% endif %}

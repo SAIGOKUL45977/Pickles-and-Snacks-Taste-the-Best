@@ -1,0 +1,41 @@
+{% from 'order_parts.html' import reference, pack, payment %}
+<div class="kicker">My account</div>
+<h1>My orders</h1>
+<nav class="order-filters" aria-label="Order status">
+{% for key,label in [('all','All orders'),('active','Active'),('delivered','Delivered'),('cancelled','Cancelled')] %}
+<a href="{{url_for('orders') if key=='all' else url_for('orders',show=key)}}" {% if key==group %}aria-current="page"{% endif %}>{{label}}</a>
+{% endfor %}
+</nav>
+{% for order in history %}
+<article class="purchase">
+  <header class="purchase-top">
+    <div><h2>{{reference(order.oid)}}</h2><time datetime="{{order.date.isoformat()}}">Placed {{order.date.strftime('%d %b %Y')}}</time></div>
+    <span class="state-tag {{order.status|lower}}">{{order.status}}</span>
+  </header>
+  <div class="purchase-body">
+    <div>
+      {% for row in order.packs[:2] %}{{pack(*row)}}{% endfor %}
+      {% if order.packs|length>2 %}<p class="extra-packs">+ {{order.packs|length-2}} more {{'item' if order.packs|length==3 else 'items'}} in this order</p>{% endif %}
+    </div>
+    <div class="purchase-total">
+      <span>{{order.count}} {{'pack' if order.count==1 else 'packs'}} · Order total</span>
+      <strong>₹{{order.total}}</strong>
+      {% if order.eta and order.status not in ['Delivered','Cancelled'] %}<span>Estimated by {{order.eta.strftime('%d %b %Y')}}</span>{% endif %}
+      <span>{{payment(order.state,order.method,order.status,order.total)}}</span>
+      <a class="solid" href="{{url_for('detail',oid=order.oid)}}" aria-label="View details for {{reference(order.oid)}}">View details {{icon('arrow')}}</a>
+    </div>
+  </div>
+</article>
+{% else %}
+<section class="purchase no-purchases">
+  {{icon('bag')}}
+  {% if group=='all' %}<h2>No orders yet</h2><p>Your first order and its delivery updates will appear here.</p>
+  <a class="solid" href="/products">Start shopping {{icon('arrow')}}</a>
+  {% else %}<h2>No {{group}} orders</h2><a href="/my-orders" class="under">View all orders</a>{% endif %}
+</section>
+{% endfor %}
+{% if number>1 or more %}<nav class="turn-page" aria-label="Order pages">
+{% if number>1 %}<a class="under" href="{{url_for('orders',show=group,page=number-1)}}">← Newer orders</a>{% endif %}
+<span>Page {{number}}</span>
+{% if more %}<a class="under" href="{{url_for('orders',show=group,page=number+1)}}">Older orders →</a>{% endif %}
+</nav>{% endif %}

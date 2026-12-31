@@ -1,0 +1,36 @@
+{% if error %}<p role="alert" tabindex="-1" autofocus>{{error}}</p>{% endif %}
+{% if page=='account' %}
+<h1>My account</h1>
+<section class="snapshot"><a href="/my-orders">Orders excluding cancellations <b>{{summary[0]}}</b></a><span>Demo payments on current orders <b>₹{{'%.2f'|format(summary[1])}}</b></span><a href="/subscriptions">Subscription <b>{{summary[2] or 'No plan'}}</b></a></section>
+<section class="points-card"><div><small>Loyalty balance</small><h2>{{balance}} point{{'s' if balance != 1}}</h2></div>
+<a href="/account/points">View points history →</a></section>
+<div class="account-layout">
+<form class="box contact" method="post">{{csrf()}}
+<small>PROFILE</small><h3>{{profile[2]}}</h3>
+<label>Display name<input name="name" required maxlength="90" value="{{request.form.get('name',profile[0])}}"></label>
+<label>Phone · optional<input type="tel" name="phone" pattern="[6-9][0-9]{9}" maxlength="10" value="{{request.form.get('phone',profile[1] or '')}}"></label>
+<p>Use fictional details. Changes apply to new forms.</p>
+<button>Save profile</button>
+</form>
+<section><div class="book-title"><h3>Delivery addresses</h3><a href="/account/addresses/new" class="btn">Add address</a></div>
+<p>Editing an address leaves past orders and existing subscriptions unchanged.</p>
+{% for a in addresses %}
+<article class="box saved"><strong>{{a[1]}}</strong> {% if a[7] %}<small>DEFAULT</small>{% endif %}
+<p>{{a[3]}}<br>{{a[4]}}, {{a[5]}} {{a[6]}}<br>{{a[2]}}</p>
+<form action="/account/addresses/{{a[0]}}" method="post">{{csrf()}}
+<input type="hidden" name="revision" value="{{a[8]}}">
+<a href="/account/addresses/{{a[0]}}">Edit</a>
+{% if not a[7] %}<button class="link" name="action" value="default">Make default</button>{% endif %}
+<button class="link remove" name="action" value="delete" onclick="return confirm('Remove this address from your address book?')">Remove</button>
+</form></article>
+{% else %}<p class="box">No saved addresses yet. Your first saved address becomes the default.</p>{% endfor %}
+</section></div>
+<details class="box reset-box"><summary>Set up password recovery</summary><p>Create a single-use code for this demo account. Each new code replaces your previous one.</p>
+<form class="row" method="post" action="/account/recovery-code">{{csrf()}}<label>Current password <input required name="current" type="password" autocomplete="current-password"></label><button>Create recovery code</button></form></details>
+{% else %}
+<form method="post" class="panel">{{csrf()}}<a href="/account">← My account</a>
+<h1>{{'Edit' if row else 'Add'}} address</h1>
+{% if row %}<input type="hidden" name="revision" value="{{row[8]}}">{% endif %}
+{% include 'contact.html' %}
+<button>Save address</button></form>
+{% endif %}

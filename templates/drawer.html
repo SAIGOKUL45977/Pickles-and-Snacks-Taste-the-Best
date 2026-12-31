@@ -1,0 +1,28 @@
+<div data-amount="{{g.count}}">
+{% for category,message in get_flashed_messages(with_categories=true) %}
+<p role="{{'alert' if category=='validation' else 'status'}}">{{message}}</p>{% endfor %}
+{% if pending %}<p>You have guest items to review. Open the full cart to choose which packs to keep.</p>{% endif %}
+{% if rows %}
+<form method="post" action="/cart/review"><input type="hidden" name="csrf" value="{{g.csrf}}">
+{% for name,key,label,n,line,stock in rows %}
+<div class="cartline">
+{% set pic=pack_photo(key) %}
+{% if pic or icons.get(key) %}<img width="78" height="78" src="{{'/media/'~pic[0] if pic else '/static/art/'~icons[key]~'.webp'}}" alt="">{% else %}<div></div>{% endif %}
+<div><strong>{{name}}</strong><div>{{label}}{% if n>stock %} · Check stock{% endif %}</div>
+<div class="stepper">
+<input type="hidden" name="was_{{key}}" value="{{n}}"><input type="hidden" name="qty_{{key}}" value="{{n}}">
+<button name="action" value="save" data-change="-1" aria-label="Decrease {{name}} {{label}}" {{'disabled' if n<=1}}>−</button>
+<span>{{n}}</span>
+<button name="action" value="save" data-change="1" aria-label="Increase {{name}} {{label}}" {{'disabled' if n>=[stock,cart_limit]|min}}>+</button>
+</div></div>
+<div><b>₹{{'%.2f'|format(line)}}</b><button class="link" name="action" value="remove_{{key}}" aria-label="Remove {{name}} {{label}}">Remove</button></div>
+</div>
+{% endfor %}
+<div class="totals"><div>Products <b>₹{{'%.2f'|format(total)}}</b></div><div>Delivery <b>{{'₹%.2f'|format(fee/100) if fee else 'Free'}}</b></div>
+<div>Before coupons <b>₹{{'%.2f'|format((total*100+fee)/100)}}</b></div>
+{% if not pending %}<button name="action" value="checkout">{{'Checkout' if g.auth else 'Sign in to checkout'}}</button>{% endif %}</div>
+</form>
+{% elif not pending %}<h3>Your cart is empty</h3><p>Choose a pack in the shop to start your order.</p><a class="solid" href="/products">Shop all products</a>{% endif %}
+{% if rows or pending %}<a class="under" href="/cart">View full cart</a>{% endif %}
+<button class="link" type="button" data-close>Keep shopping</button>
+</div>

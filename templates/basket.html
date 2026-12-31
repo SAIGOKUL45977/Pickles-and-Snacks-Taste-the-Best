@@ -1,0 +1,32 @@
+{% if rows %}
+<form id="basket" method="post" action="/cart/review">{{csrf()}}
+<button hidden type="submit" name="action" value="save">Save quantities</button>
+{% for name,key,label,n,line,stock in rows %}
+<div class="row">
+{% set image=pack_photo(key) %}{% if image %}<img class="order-photo" src="/media/{{image[0]}}" alt="{{image[1]}}" width="48" height="48">{% elif icons.get(key) %}<img class="order-photo" src="/static/art/{{icons[key]}}.webp" width="48" height="48" alt="">{% endif %}<strong>{{name}} · {{label}}</strong>
+<input type="hidden" name="was_{{key}}" value="{{n}}">
+<label>Quantity <input name="qty_{{key}}" type="number" min="1" max="{{[stock,cart_limit]|min if stock else 1}}" required value="{{n}}" aria-label="{{name}} {{label}} quantity"></label>
+<span data-saved>₹{{'%.2f'|format(line)}}</span>
+<small>{{stock}} available</small>
+<button class="link" formnovalidate name="action" value="remove_{{key}}" aria-label="Remove {{name}} {{label}}">Remove</button>
+</div>
+{% endfor %}
+<p role="status" id="quantity-note" hidden>Quantities changed. Update the cart or continue to checkout to see the new total.</p>
+<div data-saved><p>Products ₹{{total}} · Delivery {{'₹%.2f'|format(fee/100) if fee else 'Free'}}</p>
+{% if gap %}<p>Add ₹{{'%.2f'|format(gap/100)}} more for free delivery.</p>{% elif gap==0 %}<p>You qualify for free delivery.</p>{% endif %}
+<h2>Before coupons · ₹{{'%.2f'|format((total*100+fee)/100)}}</h2></div>
+<div class="row"><button name="action" value="save">Update cart</button>
+<button name="action" value="checkout">{{'Checkout' if g.auth else 'Sign in to checkout'}}</button></div>
+</form>
+<script>
+const basket = document.getElementById('basket');
+function changedQuantities(){
+  const changed = [...basket.querySelectorAll('input[type=number]')].some(i=>i.value!==i.defaultValue);
+  basket.querySelectorAll('[data-saved]').forEach(el=>el.hidden=changed);
+  document.getElementById('quantity-note').hidden=!changed;
+}
+basket.addEventListener('input',changedQuantities);
+window.addEventListener('pageshow',changedQuantities);
+</script>
+{% elif not pending %}<p>Your cart is empty.</p>{% endif %}
+<a href="/products">Keep shopping</a>

@@ -1,0 +1,32 @@
+{% if edit %}
+<a href="/admin/coupons">← All coupons</a>
+<form method="post" class="box campaign">{{csrf()}}
+<h3>{{'New coupon' if edit=='new' else 'Edit coupon'}}</h3>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% if form.id %}<input type="hidden" name="revision" value="{{form.revision}}">{% endif %}
+<label>Coupon code<input name="code" value="{{form.code}}" pattern="[A-Za-z0-9_\-]{1,32}" maxlength="32" required {{'readonly' if form.id}}></label>
+<div class="fields">
+<label>Discount type<select name="kind"><option value="percent">Percentage (%)</option><option value="fixed" {{'selected' if form.kind=='fixed'}}>Fixed amount (₹)</option></select></label>
+<label>Discount value<input type="number" step=".01" min=".01" name="value" value="{{form.value}}" required></label>
+<label>Minimum subtotal (₹)<input type="number" step=".01" min="0" name="minimum" value="{{form.minimum}}" required></label>
+<label>Overall uses<input type="number" name="total_limit" min="1" value="{{form.total_limit}}" required></label>
+<label>Uses per customer<input type="number" name="per_user" min="1" value="{{form.per_user}}" required></label></div>
+<p>Use whole percentages from 1 to 100. One code per order, applied to products only.</p>
+<div class="fields">{% for field,label in [('starts','Starts'),('ends','Ends')] %}<label>{{label}} · IST<input type="datetime-local" name="{{field}}" value="{{form.get(field,'')}}"></label>{% endfor %}</div>
+<p>Leave either date blank for no time limit on that side. The end time is excluded.</p>
+{% if not form.id %}<p>New coupons start disabled.</p>{% endif %}
+<button>{{'Save coupon' if form.id else 'Create coupon'}}</button>
+</form>
+{% else %}
+<a href="/admin/coupons?edit=new" class="btn">New coupon</a>
+<p>One coupon per order. Cancelled orders release their use. Times are in India Standard Time.</p>
+{% for c in rows %}
+<article class="desk campaign-row">
+<div><strong>{{c.code}}</strong> · {{c.status}}<br>
+{{(c.value|string)+'%' if c.kind=='percent' else '₹%.2f'|format(c.value/100)}} off · Minimum ₹{{'%.2f'|format(c.minimum/100)}}<br>
+{{c.starts.astimezone(ist).strftime('%d %b %Y %H:%M') if c.starts else 'No start date'}} → {{c.ends.astimezone(ist).strftime('%d %b %Y %H:%M') if c.ends else 'No end date'}}</div>
+<div>{{c.used}} / {{c.total_limit}} used · {{c.per_user}} per customer<br>₹{{'%.2f'|format(c.savings/100)}} saved</div>
+<a href="?edit={{c.id}}">Edit</a>
+<form method="post" action="?edit={{c.id}}">{{csrf()}}<input type="hidden" name="revision" value="{{c.revision}}"><button name="action" value="toggle">{{'Disable' if c.enabled else 'Enable'}}</button></form>
+</article>{% else %}<p>No coupons yet.</p>{% endfor %}
+{% endif %}

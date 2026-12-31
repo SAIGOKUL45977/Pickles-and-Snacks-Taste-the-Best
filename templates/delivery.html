@@ -1,0 +1,14 @@
+<form method="post" class="box campaign">{{csrf()}}
+<h3>Regular orders</h3>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<p>Current rate · {% if fee %}₹{{'%.2f'|format(fee/100)}} per order{% if threshold %}, free from ₹{{'%.2f'|format(threshold/100)}}{% endif %}{% else %}Free on every order{% endif %}</p>
+<input type="hidden" name="rule" value="{{rule}}">
+<input type="hidden" name="revision" value="{{revision}}">
+<div class="fields">
+<label>Delivery fee (₹)<input name="fee" inputmode="decimal" required value="{{'%.2f'|format(fee/100)}}"></label>
+<label>Free delivery from (₹)<input name="threshold" inputmode="decimal" placeholder="Optional" value="{{'%.2f'|format(threshold/100) if threshold else ''}}"></label>
+</div>
+<p>Leave the threshold blank for a flat rate. To offer free delivery on all orders, enter 0 for the fee and clear the threshold.</p>
+<p>Eligibility uses the product subtotal before coupons. Subscription boxes and existing orders keep their original prices.</p>
+<button>Save delivery settings</button>
+</form>

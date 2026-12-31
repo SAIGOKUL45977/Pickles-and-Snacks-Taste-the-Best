@@ -1,0 +1,26 @@
+<section class="guest" aria-labelledby="guest-title">
+  <h2 id="guest-title">{{ 'Discard guest items?' if check else 'Your guest items' }}</h2>
+  <p>{{ 'This removes the packs below permanently. Your account cart stays as it is.' if check else 'Merge to include these packs in your account cart. Matching quantities add up.' }}</p>
+  <ul>
+  {% for key,name,grams,n,line,stock in pending %}
+    {% set saved=counts.get(key|string,0) %}
+    <li>
+      <strong>{{name}}</strong> · {{grams}} g × {{n}} · ₹{{'%.2f'|format(line)}}
+      {% if saved %}<div>{{saved}} in account + {{n}} guest = {{saved+n}} after merge</div>{% endif %}
+      {% if saved+n>cart_limit %}<div role="alert">Maximum {{cart_limit}} per weight. Reduce the account quantity before merging.</div>{% elif saved+n>stock %}<div role="alert">Only {{stock}} available. This quantity cannot be merged.</div>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  <p>Guest subtotal <strong>₹{{'%.2f'|format(pending|sum(attribute=4))}}</strong> before delivery and coupons</p>
+  <form method="post" action="/merge">{{csrf()}}
+    {% if check %}
+      <input type="hidden" name="check" value="{{check}}">
+      <button name="answer" value="cancel">Keep guest items</button>
+      <button class="link" name="answer" value="discard">Confirm discard</button>
+    {% else %}
+      <button name="answer" value="yes" {% if blocked %}disabled{% endif %}>Merge carts</button>
+      <button class="link" name="answer" value="no">Discard guest cart</button>
+    {% endif %}
+  </form>
+</section>
+{% if rows %}<h2>Account cart</h2><p>Checkout includes only the items below.</p>{% endif %}

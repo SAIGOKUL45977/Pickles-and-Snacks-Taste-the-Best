@@ -1,0 +1,54 @@
+{% from 'order_parts.html' import reference, pack, payment %}
+{% set status,total,state,address,eta,method=head %}
+<div class="receipt">
+  <a class="back-orders" href="/my-orders">← View my orders</a>
+  <div class="receipt-head">
+    <div>
+      <div class="kicker">{{reference(oid)}}</div>
+      <h1>{{status}}</h1>
+      <time datetime="{{placed.isoformat()}}">Placed {{placed.strftime('%d %b %Y · %I:%M %p IST')}}</time>
+    </div>
+    {% if eta and status not in ['Delivered','Cancelled'] %}<div class="arrival">Estimated by <strong>{{eta.strftime('%d %b %Y')}}</strong></div>{% endif %}
+  </div>
+  {% if challenge %}
+  <form method="post" class="order-card cancel-check">{{csrf()}}
+    <h2>Cancel this order?</h2>
+    <p>This will cancel every item in {{reference(oid)}} for ₹{{total}}. You cannot undo this action.</p>
+    <input type="hidden" name="check" value="{{challenge}}">
+    <button name="action" value="keep">Keep order</button>
+    <button name="action" value="confirm">Confirm cancellation</button>
+  </form>
+  {% endif %}
+  <div class="order-layout">
+    <section class="order-card">
+      <h2>Order summary</h2>
+      {% for row in rows %}{{pack(*row)}}{% endfor %}
+      {% if costs[0] is not none %}
+      <div class="breakdown">
+        <div>Products <span>₹{{costs[0]}}</span></div>
+        {% if costs[1] %}<div class="saved-amount">Discount <span>−₹{{costs[1]}}</span></div>{% endif %}
+        <div>Delivery <span>{{'₹'~costs[2] if costs[2] else 'Free'}}</span></div>
+      </div>
+      {% endif %}
+      <strong class="order-total">Total <span>₹{{total}}</span></strong>
+      <p class="payment-note">{{payment(state,method,status,total)}}</p>
+      <div class="small-note">{{{'COD':'Cash on delivery','NetBanking':'Net banking'}.get(method,method)}} · Demo only</div>
+      <details class="reference"><summary>Full order ID</summary><code>{{oid}}</code></details>
+    </section>
+    <div class="fulfilment">
+      <section class="order-card">
+        <h2>Order history</h2>
+        <ol class="history">
+          {% for event,stamp in events|reverse %}<li class="{{event|lower}}"><b>{{event}}</b><span>{{stamp}}</span></li>{% endfor %}
+        </ol>
+      </section>
+      <section class="order-card">
+        <h2>Delivery</h2>
+        <p>{{address.street}}, {{address.city}}, {{address.state}} {{address.pin}}</p>
+      </section>
+      {% if status=='Confirmed' and not challenge %}
+      <form method="post">{{csrf()}}<button class="link" name="action" value="review">Cancel order</button></form>
+      {% endif %}
+    </div>
+  </div>
+</div>

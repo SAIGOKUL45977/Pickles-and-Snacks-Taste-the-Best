@@ -1,0 +1,72 @@
+{% macro money(price) %}{{price//100 if price%100==0 else '%.2f'|format(price/100)}}{% endmacro %}
+{% macro packs(items) %}
+<ul class="pack-list">{% for product,grams,qty in items %}
+<li><b>{{product}}</b><span>{{qty}} × {{grams}} g</span></li>
+{% endfor %}</ul>
+{% endmacro %}
+<h1>Pantry boxes</h1>
+<p>Free delivery · Simulated cash on delivery · No real charges</p>
+{% if current %}
+{% set sid,status,day,name,diet,price,plan,state,slot,swap=current %}
+<section class="box-current order-card"><small>YOUR BOX · {{status}}</small><h2>{{name}}</h2><b>{{diet}} · ₹{{money(price)}} per box</b>
+<div>{{'Paused from' if status=='Paused' else 'Next cycle'}} {{day.strftime('%d %b %Y')}}</div>{{packs(contents)}}
+{% if state=='shortage' %}<p role="alert">Box on hold. A pack or price needs checking. No charge was made. Active boxes are checked again automatically.</p>{% endif %}
+{% if swap %}Replacement confirmed · {{swap}}{% elif status=='Active' and options %}
+<form method="post">{{csrf()}}<input type="hidden" name="sid" value="{{sid}}"><input type="hidden" name="date" value="{{day}}">
+<label>One replacement for this delivery<select name="option">{% for key,v,src,dst in options %}<option value="{{key}}:{{v}}">{{src}} → {{dst}}</option>{% endfor %}</select></label>
+<button class="swap-btn" name="action" value="swap">Confirm swap</button></form>{% endif %}
+<form method="post">{{csrf()}}<input type="hidden" name="sid" value="{{sid}}"><input type="hidden" name="date" value="{{day}}">
+{% if state=='shortage' and status=='Active' %}<button name="action" value="skip">Skip cycle</button>{% endif %}
+<button name="action" value="{{'Paused' if status=='Active' else 'Active'}}">{{'Pause' if status=='Active' else 'Resume'}}</button> <button class="link" name="action" value="Cancelled">Cancel plan</button></form></section>
+
+{% elif plans %}
+<div class="box-layout">
+<section class="box-select">
+  <form id="box-options" method="get" action="/subscriptions">
+    <label>Diet<select id="box-diet" name="diet" required>
+      {% if not chosen %}<option value="">Choose diet</option>{% endif %}
+      {% for diet in plans|map(attribute=2)|unique %}<option {{'selected' if chosen[2]==diet}}>{{diet}}</option>{% endfor %}
+    </select></label>
+    <label>Delivery frequency<select id="box-frequency" name="frequency">
+      {% for code,label in [('weekly','Weekly'),('monthly','Monthly'),('seasonal','Every 3 months')] %}
+      <option value="{{code}}" {{'selected' if chosen[4]==code}}>{{label}}</option>{% endfor %}
+    </select></label>
+    <noscript>Choose Show matching box before entering your address. Only the displayed offer can be ordered.</noscript>
+    <button id="show-box">Show matching box</button>
+  </form>
+  <div id="box-preview" aria-live="polite" aria-atomic="true">
+  {% for id,name,diet,price,code,items in plans %}
+    <article data-box="{{id}}" data-diet="{{diet}}" data-code="{{code}}" data-price="{{price}}" {% if id!=chosen[0] %}hidden{% endif %}>
+      <small>{{diet}} · {{'Every 3 months' if code=='seasonal' else code|capitalize}}</small>
+      <h2>{{name}}</h2>
+      {{packs(items)}}
+      <p><strong>₹{{money(price)}}</strong> per box</p>
+      {% if not g.auth %}<a class="btn" href="{{url_for('login',action='login',box=id)}}">Sign in to subscribe</a>{% endif %}
+    </article>
+  {% endfor %}
+  <p id="no-box" {% if chosen %}hidden{% endif %}>No box matches these choices. Try another delivery frequency.</p>
+  </div>
+</section>
+{% if g.auth %}
+<form id="start-box" {% if not chosen %}hidden{% endif %} method="post" class="order-card">{{csrf()}}
+  <h2>Delivery details</h2>
+  <input type="hidden" name="plan" value="{{chosen[0]}}:{{chosen[3]}}">
+  <label>First delivery date<input type="date" name="date" value="{{today}}" min="{{today}}" max="{{latest}}" required></label>
+  {% include 'contact.html' %}
+  <p id="box-recap">{{chosen[1]}} · {{chosen[2]}} · ₹{{money(chosen[3]) if chosen}} per box</p>
+  <button name="action" value="start">Start demo subscription</button>
+</form>
+{% else %}
+<aside class="box-guide"><h2>How it works</h2>
+<p>Choose a box, then sign in to set your first delivery date within the next 90 days.</p>
+<p>Swap one eligible pack for your next delivery, pause your plan or cancel it.</p></aside>
+{% endif %}
+</div>
+<script src="/static/boxes.js"></script>
+{% else %}<p>No boxes are available today.</p>{% endif %}
+<details class="cycle-note"><summary>How demo deliveries work</summary>
+<p>Dates use India time. Due boxes are processed while the local preview runs. If several dates pass, only the oldest due box is prepared. Later missed dates are skipped without extra charges.</p></details>
+{% if history %}<h2>Recent cycles</h2>
+{% for day,state,order in history %}<div class="desk"><strong>{{day}}</strong>
+{% if order %}<a href="/order/{{order}}">View box order</a>{% else %}Skipped · No charge{% endif %}</div>{% endfor %}
+{% endif %}

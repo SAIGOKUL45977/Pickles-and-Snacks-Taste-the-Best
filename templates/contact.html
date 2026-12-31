@@ -1,0 +1,29 @@
+{% set editing=page=='address' %}
+{% if not editing and addresses %}
+<label>Deliver to<select name="saved" id="saved">
+{% for a in addresses %}<option value="{{a[0]}}:{{a[8]}}" {{'selected' if (request.form.get('saved')==a[0]|string ~ ':' ~ a[8]|string if 'saved' in request.form else a[7])}}>{{'Default · ' if a[7]}}{{a[1]}} · {{a[3]}}, {{a[4]}} {{a[6]}}</option>{% endfor %}
+<option value="" {{'selected' if request.form.get('saved')==''}}>Enter another address</option></select></label>
+{% for a in addresses %}<div class="summary" data-address="{{a[0]}}:{{a[8]}}" {% if not a[7] %}hidden{% endif %}>{{a[1]}} · {{a[2]}}<br>{{a[3]}}, {{a[4]}}, {{a[5]}} {{a[6]}}</div>{% endfor %}
+{% endif %}
+<fieldset class="contact" id="contact">
+<legend>{{'Delivery details' if editing else 'New delivery address'}}</legend>
+{% for key,label,size in [('name','Recipient',90),('phone','Phone · 10 digits',10),('street','House number and street',240),('city','City',80),('state','State',80),('pin','PIN · 6 digits',6)] %}
+{% set initial=row[loop.index] if editing and row else (profile[0] if key=='name' else (profile[1] or '') if key=='phone' else '') %}
+<label>{{label}}<input name="{{key}}" maxlength="{{size}}" value="{{request.form.get(key,initial)}}" {% if editing or not addresses %}required{% endif %}
+{% if key=='phone' %}inputmode="numeric" pattern="[6-9][0-9]{9}"{% elif key=='pin' %}inputmode="numeric" pattern="[1-9][0-9]{5}"{% endif %}></label>
+{% endfor %}
+{% if not editing %}<label><input type="checkbox" name="remember" value="yes" {{'checked' if request.form.get('remember')=='yes'}}> Save to my address book</label>{% endif %}
+</fieldset>
+{% if not editing and addresses %}
+<script>
+const picker=document.querySelector('#saved'), fields=document.querySelector('#contact');
+function showContact(){
+ fields.disabled=fields.hidden=!!picker.value;
+ fields.querySelectorAll('input:not([type=checkbox])').forEach(i=>i.required=!fields.disabled);
+ document.querySelectorAll('[data-address]').forEach(s=>s.hidden=s.dataset.address!==picker.value);
+}
+picker.onchange=showContact;
+window.addEventListener('pageshow',showContact);
+showContact();
+</script>
+{% endif %}
