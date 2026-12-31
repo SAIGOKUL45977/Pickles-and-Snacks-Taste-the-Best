@@ -1,23 +1,38 @@
-<section class="priorities" aria-label="Needs attention">
+{% from 'order_parts.html' import reference %}
+<section class="metrics"  aria-label="Store totals">
+  {% for id,label,value,symbol in [('products','Active products',summary[5],'box'),('orders','Total orders',summary[0],'bag'),('customers','Customers',summary[6],'user'),('orders','Net collected','₹%.2f'|format(metrics[1]),'cash')] %}
+  <a href="/admin/{{id}}"><i>{{icon(symbol)}}</i><span>{{label}}<strong>{{value}}</strong></span></a>
+  {% endfor %}
+</section>
+<div class="priorities" aria-label="Needs attention">
   {% for section,label,count in [('orders','Orders needing action',summary[4]),('stock','Low or empty packs',summary[1]),('reviews','Pending reviews',summary[2])] %}
     <a href="/admin/{{section}}?focus=1"><b>{{count}}</b>{{label}}<span aria-hidden="true">›</span></a>
   {% endfor %}
-</section>
+</div>
 <div class="overview">
   <section class="recent">
-    <div class="dash-title"><h2>Recent orders</h2><a href="/admin/orders">View all</a></div>
-    {% for id,status,total,payment,method,event,lines in rows %}
+    <div class="dash-title"><h2>Recent orders</h2><a href="/admin/orders">View all {{icon('arrow')}}</a></div>
+    {% if rows %}
+    <div class="order-columns" aria-hidden="true"><span>Order</span><span>Amount</span><span>Status</span></div>
+    {% for id,status,total,payment,method,event,lines,customer in rows %}
       <a class="sale" href="/admin/orders#row-{{id}}">
-        <span><strong>{{lines}}</strong><small>{{id}}</small></span>
-        <span><b>₹{{total}}</b><small>{{status}} · {{method}} / {{payment|replace('_',' ')}}</small></span>
+        <span><strong title="{{id}}">{{reference(id)}}</strong> · {{customer}}<small>{{lines}}</small></span>
+        <b>₹{{total}}</b><span class="order-state {{status|lower}}">{{status}}</span>
       </a>
-    {% else %}<p>Your first demo order will appear here.</p>{% endfor %}
+    {% endfor %}
+    {% else %}<p class="all-clear">Your first demo order will appear here.</p>{% endif %}
   </section>
-  <section class="totals">
-    <h2>Store totals</h2>
-    <dl>{% for label,value in [('Order value','₹%.2f'|format(metrics[0])),('Net collected','₹%.2f'|format(metrics[1])),('Orders',summary[0]),('Active plans',summary[3])] %}
-      <div><dt>{{label}}</dt><dd>{{value}}</dd></div>
-    {% endfor %}</dl>
-    <small>All time · Demo payments</small>
+  <section>
+    <div class="dash-title"><h2>Low stock</h2><a href="/admin/stock?focus=1">View all {{icon('arrow')}}</a></div>
+    {% for name,grams,stock in alerts %}
+      <a class="alert-row" href="/admin/stock?focus=1#row-{{loop.index}}"><span>{{name}} · {{grams}} g</span><b>{{stock|string ~ ' left' if stock else 'Sold out'}}</b></a>
+    {% else %}<p class="all-clear">{{icon('box')}} All packs have more than five units.</p>{% endfor %}
   </section>
 </div>
+<section class="shortcuts">
+  <h2>Quick actions</h2>
+  <div>{% for link,label,symbol in [('products/new','Add product','plus'),('stock','Update stock','box'),('orders','View orders','bag'),('reviews?focus=1','Review queue','star')] %}
+    <a href="/admin/{{link}}">{{icon(symbol)}}{{label}}</a>
+  {% endfor %}</div>
+</section>
+<p class="ledger-info">Demo payments · All time &nbsp; / &nbsp; Order value ₹{{'%.2f'|format(metrics[0])}} &nbsp; / &nbsp; Active plans {{summary[3]}}</p>

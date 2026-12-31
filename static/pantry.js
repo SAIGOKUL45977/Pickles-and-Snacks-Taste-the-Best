@@ -1,7 +1,7 @@
 (() => {
   const one = (s, root=document) => root.querySelector(s);
   const all = (s, root=document) => [...root.querySelectorAll(s)];
-  const drawer = one('#cart-panel'), inner=one('#bag-inner');
+
   const sort=one('#sort'), grid=one('.products');
   if (sort) {
     one('#sort-label').hidden=false;
@@ -23,6 +23,10 @@
       photo.src=opt.dataset.image; photo.alt=opt.dataset.alt;
       const link=one('[data-product]',card);
       link.href=link.pathname+'?variant_id='+encodeURIComponent(opt.value);
+      one('.ratings',card).href=link.href+'#reviews';
+      one('[data-stock-count]',card).textContent=opt.dataset.stock;
+      const view=one('.view-pack',card);
+      if(view) view.href=link.href;
     }
     for (const select of all('.quick select')) {
       select.addEventListener('change',()=>{update(select); if (['asc','desc'].includes(sort.value)) {
@@ -47,59 +51,45 @@
     };
     zoom.onclick=()=>zoom.close();
   }
-  if(!drawer || !drawer.showModal) return;
-  let busy=false;
-  async function showBag(endpoint='/cart',data=null) {
-    if (busy) return;
-    busy=true;
-    if (!drawer.open) drawer.showModal();
-    inner.setAttribute('aria-busy','true');
-    inner.inert=true;
-    const focusKey=document.activeElement?.getAttribute('aria-label');
+  // Serialize additions, including creation of the first guest session.
+  let queue=Promise.resolve(), pending=0;
+  async function add(form,data) {
+    one('.cart-error',form)?.remove();
     try {
-      const response=await fetch(endpoint,{method:data?'POST':'GET',body:data,headers:{'X-Jaadi-Drawer':'yes'}});
-      if (!response.ok || new URL(response.url).pathname!=='/cart') throw Error();
-      const tpl=document.createElement('template');
-      tpl.innerHTML=await response.text();
-      const content=one('[data-amount]',tpl.content);
-      if(!content) throw Error();
-      inner.replaceChildren(content);
-      all('[data-count]').forEach(x=>x.textContent=content.dataset.amount);
-      const qty=one('.buy input[type=number]');
-      if(qty){
-        const id=one('.buy [name=variant]').value;
-        const already=Number(one('[name="was_'+id+'"]',inner)?.value || 0);
-
-        const left=Number(qty.dataset.limit)-already;
-        qty.max=String(Math.max(1,left));qty.value='1';
-        const submit=one('.buy button');
-        qty.disabled=submit.disabled=left<=0;
-        if(one('#pack-limit')) one('#pack-limit').hidden=left>0;
-        submit.lastChild.textContent=left<=0?' At cart limit':' Add to cart';
+      const response=await fetch('/cart',{method:'POST',body:data,headers:{'X-Jaadi-Cart':'count'}});
+      if(!response.ok) throw Error();
+      const {count,quantity}=await response.json();
+      if(!Number.isInteger(count)) throw Error();
+      all('[data-count]').forEach(el=>el.textContent=count);
+      one('#bag-status').textContent='Cart quantity '+count;
+      const input=one('input[type=number]',form);
+      if(input){
+        const left=Number(input.dataset.limit)-quantity;
+        input.max=String(Math.max(1,left)); input.value='1';
+        input.disabled=one('button',form).disabled=left<=0;
+        if(left<=0) one('button',form).lastChild.textContent=' At cart limit';
       }
     } catch {
-      inner.innerHTML='<p role="alert">The cart could not be confirmed. Check your cart and pack availability before trying again.</p><a class="under" href="/cart">Review cart</a>';
-    } finally {
-      busy=false;inner.inert=false;inner.removeAttribute('aria-busy');
-      if(drawer.open) (all('button:not(:disabled)',inner).find(b=>b.getAttribute('aria-label')===focusKey && focusKey) || one('[data-close]',drawer)).focus({preventScroll:true});
-    }
+      const error=document.createElement('p');
+      error.className='cart-error'; error.setAttribute('role','alert');
+      error.textContent='Could not confirm this quantity. Check your cart and available stock.';
+      form.append(error);
+    } finally { pending--; }
   }
-  document.addEventListener('click',event=>{
-    if(event.target.closest('[data-close]') || event.target===drawer && event.clientX<drawer.getBoundingClientRect().left) drawer.close();
-    if(event.target.closest('a[data-bag]') && !event.metaKey && !event.ctrlKey && !event.shiftKey) {event.preventDefault();showBag()}
-  });
   document.addEventListener('submit',event=>{
-    const form=event.target, button=event.submitter;
-    if(!form.matches('.quick,.buy,#bag-inner form') || !button || button.value==='checkout') return;
+    const form=event.target;
+    if(!form.matches('.quick,.buy') || !one('[name=mode]',form)) return;
     event.preventDefault();
-    if(busy) return;
     const data=new FormData(form);
-    data.set(button.name,button.value);
-    if(button.dataset.change) {
-      const field=one('[name^="qty_"]',button.parentElement);
-      data.set(field.name,String(Number(field.value)+Number(button.dataset.change)));
+    data.set('mode','add');
+    pending++;
+    queue=queue.then(()=>add(form,data));
+  });
+  document.addEventListener('click',event=>{
+    if(pending && event.target.closest('a[data-bag]') && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      queue.then(()=>location.assign('/cart'));
     }
-    showBag(form.getAttribute('action'),data);
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

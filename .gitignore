@@ -4,3 +4,10 @@
 __pycache__/
 *.log
 *.pyc
+
+# Local release backups and private credentials
+*-backup-*/
+*.pem
+*.key
+*rzp*key*.csv
+*razorpay*key*.csv

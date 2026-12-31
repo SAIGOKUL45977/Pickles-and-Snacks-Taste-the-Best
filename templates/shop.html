@@ -1,11 +1,12 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {% set titles={'reset':'Reset password','offline':'Save recovery code','home':'Andhra pantry','shop':'Our pantry','login':'Sign in','register':'Create demo account',
-'cart':'Your cart','checkout':'Checkout','account':'My account','address':'Edit address' if row else 'Add address',
+'pay':'Test payment','cart':'Your cart','checkout':'Checkout','account':'My account','address':'Edit address' if row else 'Add address',
 'points':'Loyalty points','orders':'My orders','wishlist':'Wishlist','plans':'Pantry boxes','error':'Check your details'} %}
 <link rel="icon" href="/static/jar.svg"><title>{% if page=='detail' %}{{head[0]}} · {{oid}}{% elif page=='product' %}{{p.Name}} · {{v.WeightLabel}}{% else %}{{titles[page]}}{% if page=='shop' and filters.search %} · {{filters.search}}{% endif %}{% endif %} | Jaadi &amp; Crunch</title><link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/pantry.css">
 {% if page in ('orders','detail') %}<link rel="stylesheet" href="/static/customer-orders.css">{% endif %}
 <script defer src="/static/pantry.js"></script>
+{% if page=='cart' %}<script defer src="/static/basket.js"></script>{% endif %}
 <body class="page-{{page}}">
 {% from 'icons.html' import icon %}
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{g.csrf}}">{% endmacro %}
@@ -24,7 +25,13 @@
 {% include 'pantry.html' %}
 {% elif page=='product' %}
 {% include 'pack_detail.html' %}
-<h2>Reviews</h2>{% if reviews %}<strong>{{'%.1f'|format(rating)}} / 5</strong>{% for stars,comment in reviews %}<p>{{stars}} / 5 · {{comment}}</p>{% endfor %}{% else %}No published reviews yet.{% endif %}
+<section id="reviews" aria-labelledby="review-title">
+<h2 id="review-title">Customer reviews</h2>
+{% if reviews %}<strong>★ {{'%.1f'|format(rating)}} / 5 · {{reviews|length}} review{{'s' if reviews|length!=1}}</strong>
+{% else %}<p>No published reviews yet.</p>{% endif %}
+{% if not g.owner %}<p>Received this product? <a class="under" href="/my-orders?show=delivered">Review a delivered order</a></p>{% endif %}
+{% for stars,comment in reviews %}<article><strong aria-label="{{stars}} out of 5 stars">{{'★'*stars}}{{'☆'*(5-stars)}}</strong> · Verified purchase{% if comment %}<p>{{comment}}</p>{% endif %}</article>{% endfor %}
+</section>
 {% elif page=='wishlist' %}
 <h1>Wishlist</h1><div class="grid">{% for p in items %}<article><a href="/product/{{p.ProductID}}">{{photo(p)}}<h3>{{p.Name}}</h3></a><form method="post">{{csrf()}}<input type="hidden" name="product" value="{{p.ProductID}}"><button class="link" name="remove" value="yes">Remove</button></form></article>{% else %}Save products from a product page.{% endfor %}</div>
 {% elif page=='plans' %}{% include 'plans.html' %}
@@ -44,18 +51,25 @@
 <h1>Your cart</h1>
 {% if pending %}{% include 'guest_cart.html' %}{% endif %}
 {% include 'basket.html' %}
+{% elif page=='pay' %}{% include 'online_payment.html' %}
 {% elif page=='checkout' %}
 {% include 'order_checkout.html' %}
 {% elif page=='orders' %}{% include 'customer_orders.html' %}
 {% elif page=='detail' %}{% include 'order_receipt.html' %}
-{% if head[0]=='Delivered' %}{% for line,name,rating,comment in lines %}<form action="/reviews" method="post" class="panel product-review">{{csrf()}}<input type="hidden" name="line" value="{{line}}"><h3>Review {{name}}</h3><label>Stars<input name="rating" type="number" value="{{rating or 5}}" min="1" max="5" required></label><label>Comment<input name="comment" maxlength="600" value="{{comment or ''}}"></label><button>Submit review</button></form>{% endfor %}{% endif %}
+{% if head[0]=='Delivered' %}
+<h2 id="review-products">Review your purchase</h2>
+<p>One review per product, across all pack sizes. New and edited reviews appear after approval.</p>
+{% for line,name,rating,comment,state in lines %}
+<form action="/reviews" method="post" class="panel product-review">
+  {{csrf()}}<input type="hidden" name="line" value="{{line}}">
+  <h3>Review {{name}}</h3>
+  {% if state %}<p>Current review · {{'Awaiting approval' if state=='pending' else 'Published' if state=='published' else 'Hidden'}}</p>{% endif %}
+  <label>Stars<input name="rating" type="number" value="{{rating or 5}}" min="1" max="5" required></label>
+  <label>Comment<textarea name="comment" rows="3" maxlength="600">{{comment or ''}}</textarea></label>
+  <button>{{'Update review' if state else 'Submit review'}}</button>
+</form>{% endfor %}{% endif %}
 {% else %}<h1 tabindex="-1" autofocus>Please check your details</h1> {% if request.endpoint=='checkout' %}<p>Order not placed. Review the current prices, delivery fee, coupon and address before trying again.</p>{% else %}<p>The request could not be completed. Check your sign-in, form details or current pack availability.</p>{% endif %}{% if request.endpoint=='login' %}<a href="{{request.path}}">Try again</a>{% else %}<a href="/cart">Review cart</a> · <a href="/login">Sign in</a>{% endif %}{% endif %}
 </main>
 {% include "store_footer.html" %}
-{% if not g.owner and page in ['shop','home','product','wishlist'] %}
-<dialog id="cart-panel" aria-labelledby="bag-title">
-<div class="panelbar"><h2 id="bag-title">Your cart</h2><button type="button" data-close aria-label="Close cart">{{icon('close')}}</button></div>
-<div id="bag-inner" aria-live="polite"></div>
-</dialog>
-{% endif %}
+<div id="bag-status" class="visually-hidden" role="status"></div>
 </body></html>

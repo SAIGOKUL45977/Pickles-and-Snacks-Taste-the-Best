@@ -24,17 +24,19 @@
   <article class="sale" data-index="{{loop.index}}" data-name="{{p.Name}}">
     <a href="/product/{{p.ProductID}}" data-product>{{photo(p)}}<span class="mark {{'meat' if p.FoodType=='Non-Veg'}}">{{p.FoodType}}</span><h2>{{p.Name}}</h2></a>
     <p>{{p.Description}}</p>
+    <a class="ratings" href="/product/{{p.ProductID}}#reviews">{% if p.votes %}★ {{p.score}} · {{p.votes}} review{{'s' if p.votes!=1}}{% else %}Reviews (0){% endif %}</a>
     {% if v %}
     <form method="post" action="/cart" class="quick">{{csrf()}}
       <div class="choice">
         <select aria-label="{{p.Name}} weight" name="variant">
-        {% for pack in p.Variants %}<option value="{{pack.VariantID}}" data-price="{{pack.Price}}" data-unit="{{pack|per100}}"
+        {% for pack in p.Variants %}<option value="{{pack.VariantID}}" data-stock="{{pack.Stock}}" data-price="{{pack.Price}}" data-unit="{{pack|per100}}"
           data-image="{{'/media/'~pack.cover[0] if pack.cover else '/static/art/'~p.ProductID~'.webp'}}" data-alt="{{pack.cover[1] if pack.cover else p.Name}}"
           {{'selected' if pack==v}} {{'disabled' if not pack.Stock}}>{{pack.WeightLabel}} · ₹{{pack.Price}}{{' · Sold out' if not pack.Stock}}</option>{% endfor %}
         </select>
-        <small>₹<span data-rate>{{v|per100}}</span> / 100 g</small>
+        <small><span>₹<span data-rate>{{v|per100}}</span> / 100 g</span><span><span data-stock-count>{{v.Stock}}</span> left</span></small>
       </div>
-      {% if not g.owner %}<input type="hidden" name="qty" value="1"><button name="mode" value="add">{{icon('bag')}} Add to cart</button>{% endif %}
+      <div class="shop-actions"><a class="view-pack" href="/product/{{p.ProductID}}" aria-label="View {{p.Name}}">View</a>
+      {% if not g.owner %}<input type="hidden" name="qty" value="1"><button name="mode" value="add">{{icon('bag')}} Add to cart</button>{% endif %}</div>
     </form>
     {% else %}<strong>Sold out</strong>{% endif %}
   </article>

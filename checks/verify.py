@@ -11,8 +11,8 @@ def verify(app,c):
         return client.post(path,data=kw)
     home=html(t.get('/'))
     expect('six informational cards',len(home.select('article'))==6 and not home.select('article button,article a') and '₹' not in home.text)
-    expect('15 products',len(html(t.get('/products')).select('.grid a'))==15)
-    expect('combined filters',len(html(t.get('/products?category=Pickles&food_type=Non-Veg&search=chicken')).select('.grid a'))==1)
+    expect('15 products',len(html(t.get('/products')).select('.grid [data-product]'))==15)
+    expect('combined filters',len(html(t.get('/products?category=Pickles&food_type=Non-Veg&search=chicken')).select('.grid [data-product]'))==1)
     expect('CSRF enforced',t.post('/cart').status_code==403)
     r=t.get('/api/inventory/P006').json
     v=r['variant_id']
@@ -33,7 +33,7 @@ def verify(app,c):
     def review():return html(t.get('/checkout')).select_one('[name=ref]')['value']
     fields=dict(name='One',phone='9000000000',street='Test Street',city='Example',state='AP',pin='521001',method='UPI',result='failed')
     ref=review()
-    expect('payment failure',post('/checkout',ref=ref,**fields).location=='/cart' and '360' in html(t.get('/cart')).text)
+    expect('unverified method refused',post('/checkout',ref=ref,**fields).status_code==400 and '360' in html(t.get('/cart')).text)
     fields.update(method='COD',result='success')
     ref=review()
     c.execute("update product_variants set price_inr=181 where variant_id=%s",(v,))
@@ -90,7 +90,7 @@ def verify(app,c):
     expect('customer cannot edit product',post('/admin/products/P006',name='Changed').status_code==403)
     expect('customer cannot create product',post('/admin/products/new',name='Changed').status_code==403)
     expect('editor needs CSRF',t.post('/admin/products/P006').status_code==403)
-    expect('catalogue intact after blocked writes',len(html(t.get('/products')).select('.grid a'))==15 and b'Avakaya' in t.get('/product/P006').data)
+    expect('catalogue intact after blocked writes',len(html(t.get('/products')).select('.grid [data-product]'))==15 and b'Avakaya' in t.get('/product/P006').data)
     expect('guest account blocked',guest.get('/account').location=='/login')
     expect('one-time checkout leaves no saved addresses',not html(t.get('/account')).select('.saved'))
     expect('profile requires CSRF',t.post('/account',data={'name':'Changed'}).status_code==403)

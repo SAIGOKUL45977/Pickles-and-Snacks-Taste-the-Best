@@ -16,6 +16,7 @@
   <div class="recipe">
     <span class="mark {{'meat' if p.FoodType=='Non-Veg'}}">{{p.FoodType}}</span> · {{p.Category}}
     <h1>{{p.Name}}</h1>
+    <a class="ratings" href="#reviews">{% if reviews %}★ {{'%.1f'|format(rating)}} · {{reviews|length}} review{{'s' if reviews|length!=1}}{% else %}Customer reviews (0){% endif %}</a>
     <p class="taste">{{p.Description}}</p>
     <div class="price-line"><strong>₹{{v.Price}}</strong>
       <small>₹{{v|per100}} per 100 g</small><span>{{v.Stock ~ (' pack left' if v.Stock==1 else ' packs left') if v.Stock else 'Sold out'}}</span>

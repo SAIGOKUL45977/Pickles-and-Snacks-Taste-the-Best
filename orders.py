@@ -48,21 +48,26 @@ class Orders(Store):
         # ref identifies a single attempt. An explicit retry after failure needs a fresh reference.
         with self.db.transaction():
             user=self.identity(token)
+            require(method in ('COD','UPI','Card','NetBanking') and result in ('success','failed','cancelled'))
+            return self._place(user,ref,quote,address,method,result,code)
+
+    def _place(self,user,ref,quote,address,method,result,code,*,snapshot_contact=None):
+        # Only the verified gateway path supplies a pre-validated contact snapshot.
+        with self.db.transaction():
             self.q('select user_id from users where user_id=%s for no key update',(user,))
             old=self.q('select order_id,state,cart_id,method from payments where user_id=%s and attempt=%s',
                        (user,ref)).fetchone()
             if old:
                 require(old[2:]==(quote[0],method))
                 return old[:2]
-            require(method in ('COD','UPI','Card','NetBanking') and result in ('success','failed','cancelled'))
             require(method!='COD' or result=='success')
-            cart=self._cart(token)
+            cart=require(self.q("select id from carts where user_id=%s and state='open' for update",(user,)).fetchone())[0]
             lines=self._lines(cart)
             total=sum(r[4]*r[5] for r in lines)
             pricing=self._price(user,lines,code)
             require(quote==(cart,lines,*pricing))
             amount=money(pricing[1])
-            contact=require(self.q("""select recipient,phone,street,city,state,pin from addresses
+            contact=snapshot_contact or require(self.q("""select recipient,phone,street,city,state,pin from addresses
                 where id=%s and user_id=%s for share""",(address,user)).fetchone())
             oid=None
             state=result

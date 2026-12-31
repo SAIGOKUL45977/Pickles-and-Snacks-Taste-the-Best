@@ -31,13 +31,13 @@ def exercise(app,db):
     check('two saved addresses',initial[0]==2)
     old=ref()
     saved=page.select('#saved option')[1]['value']
-    settings=dict(draft,method='Card',result='cancelled',remember='yes',saved='')
+    settings=dict(draft,method='COD',remember='yes',saved='')
     for action,code,total in [('apply','jaadi10','297'),('apply','BAD','297'),('clear','BAD','330')]:
         page=html(post('/checkout',dict(settings,ref=ref(),coupon_action=action,coupon=code)))
         check('fallback fields '+action+code,all(page.select_one('[name='+k+']')['value']==v for k,v in draft.items()))
         check('fallback choices '+action+code,page.select_one('[name=remember][checked]') and
               page.select_one('#saved option[selected]')['value']=='' and
-              all(page.select_one('[name='+k+'] option[selected]').text==settings[k] for k in ('method','result')))
+              page.select_one('[name=method] option[selected]')['value']=='COD' and not page.select('[name=result]'))
         check('server quote '+action+code,'Total ₹'+total+'.00' in page.text)
     check('previous review rejected',post('/checkout',dict(settings,ref=old)).status_code==409)
     page=html(post('/checkout',dict(settings,saved=saved,ref=ref(),coupon_action='apply',coupon='JAADI10')))

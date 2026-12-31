@@ -21,7 +21,7 @@ def exercise(browser):
     check('remove wishlist','Save products')
     go('/product/P006')
     click('Add to cart')
-    click('Checkout')
+    t.locator('a[data-bag]:visible').first.click(); click('Checkout')
     fill(coupon='JAADI10')
     click('Apply')
     t.get_by_text('Coupon applied.',exact=True).wait_for()
@@ -54,6 +54,33 @@ def exercise(browser):
     click('Sign in with passkey')
     t.wait_for_url('**/admin/dashboard')
     check('passkey owner','Net collected')
+    for topic,term in [('products','Avakaya'),('stock','JC-AVK-500'),('orders','shopper'),('customers','shopper@example.invalid')]:
+        go('/admin/'+topic)
+        assert not t.locator('[name=reason]').count()
+        assert t.locator('table thead th').count()>=6
+        for width in (390,1320):
+            t.set_viewport_size({'width':width,'height':880})
+            t.evaluate('document.fonts.ready')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            if os.getenv('JAADI_QA_OUTPUT'):
+                t.screenshot(path=os.path.join(os.environ['JAADI_QA_OUTPUT'],topic+str(width)+'.png'))
+        if topic=='stock':
+            t.get_by_text('Next →',exact=True).click()
+            assert t.locator('tr.entry').count()==8
+        t.locator('[name=q]').fill(term)
+        t.locator('[name=q]').press('Enter')
+        t.wait_for_url('**/*?q=*')
+        assert t.locator('tr.entry').count()==1
+        if topic=='orders':
+            t.locator('.expand').click()
+            assert t.locator('.order-info').is_visible()
+            assert sale.split('/')[-1] in t.locator('.order-info').inner_text()
+            t.locator('.expand').click()
+            assert t.locator('.order-info').is_hidden()
+            t.locator('.list-pills a[href*="filter=Confirmed"]').click()
+            assert t.locator('tr.entry').count()==1
+            assert 'q=shopper' in t.url
+        print('PASS searchable table and mobile layout',topic)
     go("/admin/customers")
     check("customers page","shopper@example.invalid")
     go("/admin/dashboard")
@@ -62,9 +89,14 @@ def exercise(browser):
         assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert t.locator('.priorities a').count()==3
         assert t.locator('.priorities a').first.inner_text().startswith('1')
+        assert 'Shopper' in t.locator('.sale').first.inner_text()
+        assert t.locator('.metrics a').count()==4
+        assert t.locator('.shortcuts a').count()==4
+        if os.getenv('JAADI_QA_OUTPUT'):
+            t.screenshot(path=os.path.join(os.environ['JAADI_QA_OUTPUT'],'owner'+str(width)+'.png'),full_page=True)
         print('PASS dashboard shortcuts',width)
     t.locator('.sale').first.click()
-    assert t.locator('.desk:target [name=oid]').input_value() in sale
+    assert t.locator('.entry:target [name=oid]').input_value() in sale
     print('PASS opens exact order')
     go('/admin/dashboard')
     click('View Store')
@@ -77,35 +109,37 @@ def exercise(browser):
     t.locator('.priorities a').first.focus()
     t.keyboard.press('Enter')
     t.wait_for_url('**/orders?focus=1')
-    assert t.locator('.desk').count()==1
+    assert t.locator('tr.entry').count()==1
     print('PASS keyboard opens order queue')
-    for action in ['Process','Ship','Deliver']:
-        fill(reason='Fictional')
-        click(action)
-    assert t.url.endswith('?focus=1') and t.locator('.desk').count()==1
+    for action in ['Processing','Shipped','Delivered']:
+        t.locator('select[name=target]').select_option(action)
+        click('Save')
+    assert t.url.endswith('?focus=1') and t.locator('tr.entry').count()==1
     print('PASS unpaid delivery remains actionable')
     click('Collect COD')
     check('settled order leaves queue','No orders need attention')
     click('All orders')
-    check('payment recorded','paid')
+    assert t.locator('tr.entry .payment-paid').inner_text() == 'Paid'
+    print('PASS payment recorded')
     go('/admin/plans')
     click('Run due cycles')
     check('due batch','1 due cycles')
     click('Run due cycles')
     check('no duplicate','0 due cycles')
     go('/admin/stock')
-    fill(stock='5',reason='Threshold test')
+    fill(stock='5')
     click('Update')
     go('/admin/dashboard')
     assert t.locator('.priorities b').nth(1).inner_text()=='1'
+    assert '5 left' in t.locator('.alert-row').first.inner_text()
     print('PASS five units trigger alert')
     t.locator('.priorities a').nth(1).click()
-    assert t.locator('.desk').count()==1
+    assert t.locator('tr.entry').count()==1
     check('low pack filter','Low stock')
-    fill(stock='0',reason='Test empty')
+    fill(stock='0')
     click('Update')
     check('empty pack stays visible','Out of stock')
-    fill(stock='8',reason='Correction')
+    fill(stock='8')
     click('Update')
     check('restocked pack leaves queue','All packs have more than five units')
     go('/admin/stock')
@@ -165,9 +199,15 @@ def exercise(browser):
     t.locator('.ledger a').first.click()
     assert t.url==sale
     print('PASS points link to original receipt')
+    go('/my-orders?show=delivered')
+    click('Write a review')
+    assert t.url.endswith('#review-products')
     fill(comment='A lovely pickle')
     click('Submit review')
     check('review submitted','moderation')
+    go('/products')
+    assert t.locator('[data-name="Avakaya Pickle"] .ratings').inner_text()=='Reviews (0)'
+    print('PASS pending reviews excluded from rating')
     go('/admin/login')
     click('Sign in with passkey')
     t.wait_for_url('**/admin/dashboard')
@@ -178,7 +218,12 @@ def exercise(browser):
     click('All reviews')
     check('review published','published')
     click('View Store')
-    go('/product/P006')
+    go('/products')
+    assert not t.locator('.quick button').count()
+    link=t.locator('[data-name="Avakaya Pickle"] .ratings')
+    assert '1 review' in link.inner_text()
+    link.click()
+    assert t.url.endswith('#reviews')
     check('published review visible','A lovely pickle')
     go('/admin/dashboard')
     t.set_viewport_size({'width':390,'height':840})
@@ -187,6 +232,7 @@ def exercise(browser):
     go('/admin/products')
     click('Add product')
     assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    assert not t.locator('[name=reason]').count()
     print('PASS mobile editor')
     t.set_viewport_size({'width':1320,'height':900})
     fill(name='Tomato Pickle',description='Slow cooked tomato and chilli',ingredients='Tomato, chilli',allergens='Mustard',grams='250',price='125.50',stock='4')
@@ -208,7 +254,8 @@ def exercise(browser):
     t.locator('[name^=alt_]').first.fill('500 g test pack')
     t.locator('[name^=source_]').first.fill('Local test fixture')
     t.locator('[name=cover]').nth(1).check()
-    fill(price='123.25',stock='3',reason='Stock check')
+    assert not t.locator('[name=reason]').count()
+    fill(price='123.25',stock='3')
     click('Save product')
     check('edit price stock and cover','Product saved.')
     click('Preview')
@@ -229,7 +276,7 @@ def exercise(browser):
         buyer.locator('[name='+key+']').fill(value)
     buyer.locator('main button').click()
     buyer.goto(t.url)
-    buyer.locator('.buy button').click();buyer.get_by_text('View full cart',exact=True).click()
+    buyer.locator('.buy button').click();buyer.locator('a[data-bag]:visible').first.click()
     assert buyer.locator('#basket img').get_attribute('src')==specific
     print('PASS pack photo in cart')
     buyer.get_by_text('Checkout',exact=True).click()
@@ -265,9 +312,8 @@ def exercise(browser):
     stale.goto(path)
     stale.locator('[name=visibility]').select_option('live')
     go('/admin/stock')
-    item=t.locator('form.desk').filter(has_text='Tomato Pickle').first
+    item=t.locator('tr.entry').filter(has_text='Tomato Pickle').first
     item.locator('[name=stock]').fill('6')
-    item.locator('[name=reason]').fill('Restock')
     item.locator('button').click()
     stale.get_by_text('Save product',exact=True).click()
     assert 'stock changed' in stale.locator('body').inner_text()

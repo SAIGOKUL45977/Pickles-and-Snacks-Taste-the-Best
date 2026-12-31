@@ -33,7 +33,7 @@ def exercise(browser):
         check('first address default')
         page.goto(base+'/product/P006')
         click('Add to cart')
-        click('Checkout')
+        page.locator('a[data-bag]:visible').first.click(); click('Checkout')
         assert page.locator('#contact').is_hidden()
         # The owner scenario can reprice this pack earlier in the same run.
         from decimal import Decimal
@@ -49,8 +49,8 @@ def exercise(browser):
         draft=dict(name='Another shopper',phone='8000000000',street='Sample Lane',city='Example',state='AP',pin='521002')
         fill(**draft)
         page.locator('[name=remember]').check()
-        page.select_option('[name=method]','UPI')
-        page.select_option('[name=result]','failed')
+        assert page.locator('[name=method] option[value=Razorpay]').evaluate('option => option.disabled')
+        assert page.locator('[name=result]').count()==0
         for button,code,info,total in [('Apply','WRONG','Coupon unavailable. JAADI10 is still applied.',discounted),
                                        ('Clear','','Coupon cleared.',original),
                                        ('Apply','INVALID','Coupon unavailable. No discount applied.',original),
@@ -63,11 +63,10 @@ def exercise(browser):
             assert 'Total ₹'+total in page.locator('#quote').inner_text(),(total,page.locator('#quote').inner_text())
             assert page.locator('[name=remember]').is_checked()
             assert page.locator('#saved').input_value()==''
-            for key,value in dict(draft,method='UPI',result='failed').items():
+            for key,value in dict(draft,method='COD').items():
                 assert page.locator('[name='+key+']').input_value()==value
             check('draft retained '+info)
         page.select_option('[name=method]','COD')
-        page.select_option('[name=result]','success')
         click('Clear')
         page.get_by_text('Coupon cleared.',exact=True).wait_for()
         assert page.locator('#contact').is_visible()

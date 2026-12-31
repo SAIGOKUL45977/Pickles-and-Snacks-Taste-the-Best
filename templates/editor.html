@@ -1,9 +1,3 @@
-{% if not editing %}
-<a class="btn" href="/admin/products/new">Add product</a>
-{% for id,name,active,n,total,price in catalogue %}
-<div class="desk"><strong>{{name}} · {{id}}</strong>{{'Live' if active else 'Archived'}} · {{n}} packs · {{total}} units · from ₹{{price}} <a href="/admin/products/{{id}}">Edit</a></div>
-{% endfor %}
-{% else %}
 <a href="/admin/products">← All products</a>
 {% if error %}<p role="alert">{{error}} No changes saved. The form shows saved values.</p>{% endif %}
 {% macro pack(row) %}
@@ -29,7 +23,6 @@
 <div id="packs">{% for row in packs %}{{pack(row)}}{% else %}{{pack(None)}}{% endfor %}</div>
 <template id="extra-pack">{{pack(None)}}</template>
 <button type="button" class="link" onclick="document.querySelector('#packs').append(document.querySelector('#extra-pack').content.cloneNode(true))">+ Add weight</button>
-{% if p %}<label>Reason for changing stock<input name="reason" maxlength="180"></label>{% endif %}
 </section></div>
 <div><section class="box"><h3>Product photos</h3>
 <p>Up to five still JPEG, PNG or WebP photos. Maximum 2 MB and 12 MP each.</p>
@@ -48,4 +41,3 @@
 <section class="box"><label>Store visibility<select name="visibility"><option value="live">Live</option><option value="archive" {{'selected' if p and not p[7]}}>Archived</option></select></label>
 <button>Save product</button> {% if p and p[7] %}<a href="/product/{{p[0]}}">Preview</a>{% endif %}</section></div>
 </form>
-{% endif %}

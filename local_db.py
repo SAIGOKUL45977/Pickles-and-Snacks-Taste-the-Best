@@ -100,6 +100,9 @@ def cluster(folder):
                         sql.Identifier(name),sql.Literal(keys[name])))
                 with config.open("x",encoding="ascii") as f:
                     json.dump(keys,f)
+            if not c.execute("select to_regclass('pickles_demo.razorpay_attempts')").fetchone()[0]:
+                with c.transaction():
+                    c.execute((Path(__file__).parent/'sql'/'05_razorpay.sql').read_text(encoding='utf8'))
             enrolled=c.execute("select exists(select from passkeys where revoked_at is null)").fetchone()[0]
         yield SimpleNamespace(writer=lambda:connect(WRITE),reader=lambda:connect(READ,row_factory=dict_row),
             admin=lambda:connect(OWNER),check_reader=lambda:connect(READ),

@@ -12,6 +12,7 @@
 
 {% macro payment(state,method,status,total) -%}
   {% if total==0 %}No payment required
+  {% elif method=='Razorpay' %}Razorpay test · {{'Refund pending' if state=='refund_due' else 'Refunded' if state=='refunded' else 'Paid'}}
   {% elif state=='void' %}No payment due
   {% elif state=='refund_due' %}Demo refund pending
   {% elif state=='refunded' %}Demo refund completed

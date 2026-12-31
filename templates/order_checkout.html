@@ -6,11 +6,12 @@
     {% include 'contact.html' %}
     <h2>Payment</h2>
     <div class="payment-fields">
-    {% for key,label,options in [('method','Payment method',['COD','UPI','Card','NetBanking']),('result','Simulated result',['success','failed','cancelled'])] %}
-      <label>{{label}}<select name="{{key}}">{% for choice in options %}<option value="{{choice}}" {{'selected' if request.form.get(key)==choice}}>{{'Cash on delivery' if choice=='COD' else choice}}</option>{% endfor %}</select></label>
-    {% endfor %}
+      <label>Payment method<select name="method">
+        <option value="COD" {% if not online_enabled or request.form.get('method')!='Razorpay' %}selected{% endif %}>Cash on delivery</option>
+        <option value="Razorpay" {% if not online_enabled %}disabled{% elif request.form.get('method')=='Razorpay' %}selected{% endif %}>Razorpay · Test mode</option>
+      </select></label>
     </div>
-    <p>For cash on delivery, choose success. Other methods can simulate a failed or cancelled payment.</p>
+    <p>{% if online_enabled %}For online payment, choose Razorpay and continue to its test checkout. Use fictional details only.{% else %}Online checkout is off. Start the store with test keys to enable Razorpay.{% endif %}</p>
   </section>
   <section class="order-card order-review">
     <h2>Order summary</h2>

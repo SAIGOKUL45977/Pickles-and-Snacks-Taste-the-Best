@@ -11,10 +11,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parent/'checks'))
 
 def run(selected):
     import access_checks, verify, guest_test, checkout_coupon_test, cart_review_test
-    import coupon_test, delivery_test, loyalty_test, scheduler_test
+    import payments_test, coupon_test, delivery_test, loyalty_test, scheduler_test
     for name,suite in (('access',access_checks),('routes',verify),('cart',cart_review_test),
         ('checkout',checkout_coupon_test),('guest',guest_test),('coupon',coupon_test),
-        ('delivery',delivery_test),('loyalty',loyalty_test),('scheduler',scheduler_test)):
+        ('delivery',delivery_test),('loyalty',loyalty_test),('scheduler',scheduler_test),('payments',payments_test)):
         if selected and name not in selected: continue
         print('Running',name,flush=True)
         with tempfile.TemporaryDirectory() as tmp, database(tmp) as state, state.admin() as c:

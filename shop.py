@@ -9,11 +9,13 @@ from db_portfolio import PortfolioCatalog
 from extensions import Demo
 from service import MAX_PER_PACK
 
-def build(reader,writer,*,setup=None):
+def build(reader,writer,*,setup=None,gateway=None):
     app=Flask(__name__)
     app.config.update(SECRET_KEY=secrets.token_bytes(32),OWNER_SETUP=setup or secrets.token_urlsafe(24),SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_NAME='jaadi_review_04',TRUSTED_HOSTS=['localhost','127.0.0.1'],MAX_CONTENT_LENGTH=16384)
     app.jinja_env.globals['cart_limit'] = MAX_PER_PACK
+    app.extensions['razorpay']=gateway
+    app.jinja_env.globals['online_enabled']=gateway is not None
     catalog=PortfolioCatalog(reader)
     def gallery(pid,variant=None):
         if 'photos' not in g:
@@ -57,6 +59,10 @@ def build(reader,writer,*,setup=None):
             return
         if request.endpoint=='edit_product':
             request.max_content_length=11*1024*1024
+        if request.endpoint=='razorpay_hook':
+            # A machine endpoint. It checks the raw body signature and ignores cookies.
+            request.max_content_length=65536
+            return
         g.csrf=session.setdefault('csrf',secrets.token_urlsafe())
         if request.method=='POST' and request.form.get('csrf')!=g.csrf: abort(403)
         g.db=writer()
@@ -113,7 +119,12 @@ def build(reader,writer,*,setup=None):
                     alternatives.append((label,remaining))
         items=list(map(listing,items))
         items.sort(key=lambda p:int(p['Tags'][1]) if 'bestseller' in p['Tags'] else 999)
+        stats={pid:(score,count) for pid,score,count in g.db.execute(
+            """select product_id,round(avg(rating),1),count(*) from reviews
+               where state='published' and product_id=any(%s::text[]) group by product_id""",
+            ([p['ProductID'] for p in items],))}
         for item in items:
+            item['score'],item['votes']=stats.get(item['ProductID'],(None,0))
             for pack in item['Variants']:
                 photos=gallery(item['ProductID'],pack['VariantID'])
                 pack['cover']=photos[0] if photos else None
@@ -207,6 +218,9 @@ def build(reader,writer,*,setup=None):
                     if mode=='add':
                         n+=(g.db.execute('select quantity from cart_items where cart_id=%s and variant_id=%s',(key,v)).fetchone() or (0,))[0]
                     g.store._put(key,v,n)
+            if request.headers.get('X-Jaadi-Cart')=='count':
+                items=g.store.items(g.token,not g.auth)
+                return jsonify(count=sum(items.values()),quantity=items.get(v,0))
             return redirect('/cart')
         rows=[]
         icons={}
@@ -237,9 +251,6 @@ def build(reader,writer,*,setup=None):
                 session['discard_check']={'key':check,'items':{str(r[0]):r[3] for r in pending}}
         counts={str(r[1]):r[3] for r in rows}
         blocked=any(n+counts.get(str(k),0)>min(stock, MAX_PER_PACK) for k,_,_,n,_,stock in pending)
-        if request.headers.get('X-Jaadi-Drawer')=='yes':
-            return render_template('drawer.html',rows=rows,total=total,fee=fee,gap=gap,
-                                   pending=pending,icons=icons)
         return view('cart',rows=rows,total=total,fee=fee,gap=gap,pending=pending,icons=icons,
                     check=check,counts=counts,blocked=blocked)
     @app.route('/checkout',methods=['GET','POST'])
@@ -269,17 +280,23 @@ def build(reader,writer,*,setup=None):
             return refresh(view)
         if request.headers.get('X-Checkout-Quote'):
             abort(400)
+        from gateway import start, outstanding
+        if f.getlist('method')==['Razorpay']:
+            return start(ref)
+        if f.getlist('method')!=['COD'] or f.getlist('result') not in ([],['success']):
+            abort(400)
         with g.db.transaction():
             g.db.execute('select user_id from users where user_id=%s for no key update',(g.store.identity(g.token),))
             prior=g.db.execute('select order_id from payments where user_id=%s and attempt=%s',(g.store.identity(g.token),ref)).fetchone()
             if prior:
                 if prior[0]:return redirect('/order/'+prior[0])
                 return redirect('/cart')
+            active=outstanding(g.store.identity(g.token))
+            if active:return redirect('/pay/'+str(active))
+            if g.db.execute('select 1 from razorpay_attempts where ref=%s',(ref,)).fetchone():abort(409)
             with delivery(f) as address:
-                oid,state=g.store.checkout(g.token,ref,session['review'][1],address,f['method'],f['result'],session.get('coupon'))
-        if oid:return redirect('/order/'+oid)
-        flash('Demo payment '+state+'. Your cart is unchanged.','validation')
-        return redirect('/cart')
+                oid,state=g.store.checkout(g.token,ref,session['review'][1],address,code=session.get('coupon'))
+        return redirect('/order/'+oid)
     @app.get('/my-orders')
     def orders():
         if not g.auth:return redirect('/login')
@@ -313,7 +330,8 @@ def build(reader,writer,*,setup=None):
             order['packs'].append((pid,variant,name,weight,qty))
             order['count']+=qty
         if number>1 and not orders_by_id:abort(404)
-        return view('orders',history=list(orders_by_id.values())[:limit],group=group,
+        from gateway import pending
+        return view('orders',attempts=pending(user),history=list(orders_by_id.values())[:limit],group=group,
                     number=number,more=len(orders_by_id)>limit)
     @app.route('/order/<oid>',methods=['GET','POST'])
     def detail(oid):
@@ -339,7 +357,10 @@ def build(reader,writer,*,setup=None):
         local=ZoneInfo('Asia/Kolkata')
         events=[(status,time.astimezone(local).strftime('%d %b %Y · %I:%M %p IST')) for status,time in events]
         rows=g.db.execute('select product_id,variant_id,product_name,weight_grams,quantity,line_total_inr from order_items where order_id=%s order by order_item_id',(oid,)).fetchall()
-        lines=g.db.execute('select i.order_item_id,i.product_name,r.rating,r.comment from order_items i left join reviews r on r.product_id=i.product_id and r.user_id=%s where i.order_id=%s',(g.store.identity(g.token),oid)).fetchall()
+        lines=g.db.execute("""select distinct on (i.product_id)
+            i.order_item_id,i.product_name,r.rating,r.comment,r.state
+            from order_items i left join reviews r on r.product_id=i.product_id and r.user_id=%s
+            where i.order_id=%s order by i.product_id,i.order_item_id""",(g.store.identity(g.token),oid)).fetchall()
         costs=g.db.execute('select subtotal_inr,discount_inr,delivery_inr,placed_at from orders where order_id=%s',(oid,)).fetchone()
         return view('detail',challenge=challenge,placed=costs[3].astimezone(local),costs=costs,lines=lines,head=head,oid=oid,rows=rows,events=events)
     from extra import connect
@@ -351,4 +372,6 @@ def build(reader,writer,*,setup=None):
     recovery.install(app,view)
     import loyalty
     loyalty.install(app,view)
+    from gateway import install as payments
+    payments(app,writer,view)
     return app

@@ -1,6 +1,9 @@
 {% from 'order_parts.html' import reference, pack, payment %}
 <div class="kicker">My account</div>
 <h1>My orders</h1>
+{% for ref,amount,state in attempts %}
+<p class="order-card"><a class="under" href="/pay/{{ref}}">{{'Review test refund' if state=='refund_due' else 'Resume or check test payment'}} · ₹{{'%.2f'|format(amount/100)}}</a></p>
+{% endfor %}
 <nav class="order-filters" aria-label="Order status">
 {% for key,label in [('all','All orders'),('active','Active'),('delivered','Delivered'),('cancelled','Cancelled')] %}
 <a href="{{url_for('orders') if key=='all' else url_for('orders',show=key)}}" {% if key==group %}aria-current="page"{% endif %}>{{label}}</a>
@@ -23,6 +26,7 @@
       {% if order.eta and order.status not in ['Delivered','Cancelled'] %}<span>Estimated by {{order.eta.strftime('%d %b %Y')}}</span>{% endif %}
       <span>{{payment(order.state,order.method,order.status,order.total)}}</span>
       <a class="solid" href="{{url_for('detail',oid=order.oid)}}" aria-label="View details for {{reference(order.oid)}}">View details {{icon('arrow')}}</a>
+      {% if order.status=='Delivered' %}<a class="under" href="{{url_for('detail',oid=order.oid)}}#review-products">Write a review</a>{% endif %}
     </div>
   </div>
 </article>

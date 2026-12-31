@@ -1,6 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/static/jar.svg"><title>{{page|title}} · Jaadi Owner</title><link rel="stylesheet" href="/static/theme.css">
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{g.csrf}}">{% endmacro %}
-<body class="owner">
+{% if page!='login' %}<link rel="stylesheet" href="/static/owner.css">{% endif %}
+{% if table %}<link rel="stylesheet" href="/static/admin-tables.css"><script defer src="/static/admin-tables.js"></script>{% endif %}
+<body class="owner {{'console' if page!='login'}}">
 {% if page=='login' %}
 <main>
 <form class="panel" id="key" method="post">{{csrf()}}<small>JAADI &amp; CRUNCH / OWNER</small>
@@ -22,31 +24,29 @@
 <a class="btn" href="/admin/login" id="continue">I saved the code</a></section>
 </main><script src="/static/key.js"></script>
 {% else %}
-<header><a class="brand" href="/admin/dashboard"><img src="/static/jar.svg" width="33" height="37" alt="">Jaadi &amp; Crunch</a><small>OWNER / DEMO</small><nav><form action="/admin/view-store" method="post">{{csrf()}}<button>View Store</button></form><form action="/logout" method="post">{{csrf()}}<button class="link">Logout</button></form></nav></header>
-<main class="work"><nav aria-label="Owner sections">{% for section in ['dashboard','products','orders','stock','reviews','plans','coupons','delivery','customers'] %}<a {% if section==page %}aria-current="page"{% endif %} class="{{'chosen' if section==page}}" href="/admin/{{section}}">{{section|title}}</a>{% endfor %}</nav>
-{% for message in get_flashed_messages() %}<p role="status">{{message}}</p>{% endfor %}
-<h1>{{page|title}}</h1>
+{% from 'icons.html' import icon %}
+<aside class="sidebar">
+<a class="owner-name" href="/admin/dashboard"><img src="/static/jar.svg" width="30" height="35" alt="">Jaadi &amp; Crunch</a>
+<nav aria-label="Owner sections">
+{% for section,label,symbol,group in [('dashboard','Dashboard','shop','Overview'),('products','Products','box','Catalogue'),('stock','Stock','leaf',''),('orders','Orders','bag','Sales'),('customers','Customers','user',''),('reviews','Reviews','star',''),('plans','Plans','heart','Settings'),('coupons','Coupons','cash',''),('delivery','Delivery','truck','')] %}
+{% if group %}<span>{{group}}</span>{% endif %}
+<a {% if section==page %}aria-current="page"{% endif %} href="/admin/{{section}}">{{icon(symbol)}}{{label}}</a>{% endfor %}
+</nav></aside>
+<main class="work">
+<div class="owner-top"><h1>{{page|title}}</h1><div><form action="/admin/view-store" method="post">{{csrf()}}<button>{{icon('home')}}View Store</button></form><form action="/logout" method="post">{{csrf()}}<button class="link">Logout</button></form></div></div>
+{% for kind,message in get_flashed_messages(with_categories=true) %}<p role="{{'alert' if kind=='validation' else 'status'}}">{{message}}</p>{% endfor %}
+{% if table %}{% include 'admin_tables.html' %}{% else %}
 {% if page=='dashboard' %}{% include 'dashboard.html' %}
-{% elif page in ['orders','stock','reviews'] %}
-  {% set label={'orders':'Needs action','stock':'5 units or fewer','reviews':'Pending'}[page] %}
+{% elif page=='reviews' %}
+  {% set label='Pending' %}
   <nav class="queue" aria-label="Filter {{page}}">
     <a href="/admin/{{page}}" {% if not focus %}aria-current="page"{% endif %}>All {{page}}</a>
     <a href="/admin/{{page}}?focus=1" {% if focus %}aria-current="page"{% endif %}>{{label}}</a>
   </nav>
-  {% if page=='orders' and focus %}<p>Orders awaiting processing, shipping, delivery, cash collection or a refund.</p>{% endif %}
 {% endif %}
 {% if page=='plans' %}<form method="post">{{csrf()}}<button>Run due cycles</button></form><p>{% if worker %}Automatic checks every {{worker.interval}} seconds while the preview runs. Last check<br>{{worker.status()}}{% else %}Manual checks in this test run.{% endif %}<br>India time · Simulated cash on delivery</p>{% endif %}
-{% if page=='dashboard' %}{% elif page=='delivery' %}{% include 'delivery.html' %}{% elif page=='coupons' %}{% include 'campaigns.html' %}{% elif page=='products' %}{% include 'editor.html' %}{% elif page=='customers' %}
-<p>{{rows|length}} registered demo customers</p>
-{% for name,email,created,orders,active in rows %}<article class="desk"><div><strong>{{name}}</strong><br>{{email}}</div><span>Joined {{created.date()}}</span><span>Orders · {{orders}}</span><span>{{'Active plan' if active else 'No active plan'}}</span></article>{% endfor %}{% else %}{% for r in rows %}<form class="desk" id="row-{{r[0] if page=='orders' else loop.index}}" method="post">{{csrf()}}
-{% if page=='orders' %}
-{% set id,status,total,payment,method,event,lines=r %}<div><strong>{{lines}}</strong><br><small>{{id}}</small></div><b>₹{{total}}</b><span>{{status}} · {{method}} / {{payment}}</span>
-{% if page=='orders' %}<input type="hidden" name="oid" value="{{id}}"><input type="hidden" name="event" value="{{event}}">
-{% if status in ['Confirmed','Processing','Shipped'] %}<input name="reason" required aria-label="Reason" placeholder="Reason">
-<button name="target" value="{{{'Confirmed':'Processing','Processing':'Shipped','Shipped':'Delivered'}[status]}}">{{{'Confirmed':'Process','Processing':'Ship','Shipped':'Deliver'}[status]}}</button>
-{% if status!='Shipped' %}<button name="target" value="Cancelled">Cancel</button>{% endif %}{% elif payment=='refund_due' %}<button name="target" value="refund">Refund</button>{% elif status=='Delivered' and payment=='unpaid' %}<button name="target" value="capture">Collect COD</button>{% endif %}{% endif %}
-{% elif page=='stock' %}<strong>{{r[0]}} · {{r[1]}}<br><small>{{r[3]}} units{% if r[3]==0 %} · Out of stock{% elif r[3]<=5 %} · Low stock{% endif %}</small></strong><input type="hidden" name="variant" value="{{r[2]}}"><input type="hidden" name="version" value="{{r[4]}}"><input type="hidden" name="event" value="{{r[5]}}"><input type="number" min="0" name="stock" aria-label="Stock" value="{{r[3]}}" required><input name="reason" aria-label="Reason" placeholder="Reason" required><button>Update</button>
-{% elif page=='reviews' %}<input type="hidden" name="id" value="{{r[0]}}"><strong>{{r[1]}} · {{r[2]}}/5</strong><span>{{r[3]}}</span>{{r[4]}}<button name="state" value="published">Publish</button><button name="state" value="hidden">Hide</button>
+{% if page=='dashboard' %}{% elif page=='delivery' %}{% include 'delivery.html' %}{% elif page=='coupons' %}{% include 'campaigns.html' %}{% elif page=='products' %}{% include 'editor.html' %}{% else %}{% for r in rows %}<form class="desk" id="row-{{loop.index}}" method="post">{{csrf()}}
+{% if page=='reviews' %}<input type="hidden" name="id" value="{{r[0]}}"><strong>{{r[1]}} · {{r[2]}}/5</strong><span>{{r[3]}}</span>{{r[4]}}<button name="state" value="published">Publish</button><button name="state" value="hidden">Hide</button>
 {% else %}<strong>{{r[0]}} · {{r[1]}}</strong>{{r[2]}} · {{r[3]}} · {{r[4]}}{% endif %}
 </form>{% else %}<div class="box">{{'No ' ~ page ~ ' need attention.' if focus and page!='stock' else 'All packs have more than five units.' if focus else 'Nothing here yet.'}}</div>{% endfor %}
-{% endif %}</main>{% endif %}</body></html>
+{% endif %}{% endif %}</main>{% endif %}</body></html>

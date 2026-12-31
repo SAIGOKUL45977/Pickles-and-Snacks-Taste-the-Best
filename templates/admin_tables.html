@@ -1,0 +1,103 @@
+{% set fields={
+ 'products':['Product','Category','Packs','From','Stock','Rating','Visibility','Edit'],
+ 'stock':['Product','SKU','Weight','Available','Status','New stock'],
+ 'orders':['Order ID','Customer','Items','Total','Payment','Date','Status','Update'],
+ 'customers':['Customer','Email','Phone','Orders','Subscription','Joined']} %}
+{% set hints={'products':'Name, category or product ID','stock':'Name, weight or SKU','orders':'Order ID, customer or item','customers':'Name, email or phone'} %}
+{% macro weight(g) %}{{(g//1000)|string ~ ' kg' if g%1000==0 else g|string ~ ' g'}}{% endmacro %}
+{% macro money(v) %}₹{{'{:,.2f}'.format(v)}}{% endmacro %}
+{% macro badge(label,tone='') %}<span class="tag {{tone}}">{{label}}</span>{% endmacro %}
+<div class="list-tools">
+  <form role="search" method="get" class="lookup">
+    {% if selected=='focus' %}<input type="hidden" name="focus" value="1">
+    {% elif selected!='all' %}<input type="hidden" name="filter" value="{{selected}}">{% endif %}
+    <input type="search" name="q" aria-label="Search {{page}}" placeholder="{{hints[page]}}" maxlength="100" value="{{term}}">
+    <button aria-label="Search">{{icon('search')}}</button>
+  </form>
+  {% if term %}<a href="{{link(selected,1,'')}}">Clear search</a>{% endif %}
+  {% if page=='products' %}<a class="new-product" href="/admin/products/new">{{icon('plus')}}Add product</a>{% endif %}
+</div>
+<nav class="list-pills" aria-label="Filter {{page}}">
+  {% for key,label,count in tabs %}<a href="{{link(key)}}" {% if key==selected %}aria-current="page"{% endif %}><span>{{label}}</span><b>{{count}}</b></a>{% endfor %}
+</nav>
+<div class="list-frame">
+<div class="list-scroll" tabindex="0" role="region" aria-label="{{page|title}} table">
+<table class="records {{page}}" aria-label="{{page|title}}">
+<thead><tr>{% for col in fields[page] %}<th scope="col">{{col}}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for r in rows %}
+<tr class="entry" id="row-{{r.id if page=='orders' else start+loop.index}}">
+{% if page=='products' %}
+  <th scope="row"><a class="product-name" href="/admin/products/{{r.id}}">
+    <img src="{{'/media/'~r.photo if r.photo else '/static/art/'~r.id~'.webp' if r.id in ('P001','P002','P003','P004','P005','P006','P007','P008','P009','P010','P011','P012','P013','P014','P015') else '/static/jar.svg'}}" loading="lazy" alt="">
+    <span>{{r.name}}<small>{{r.id}}</small></span></a></th>
+  <td>{{badge(r.category if r.category=='Snacks' else r.food_type~' pickles','gold' if r.category=='Snacks' else 'green' if r.food_type=='Veg' else 'red')}}</td>
+  <td>{{r.packs}}</td><td class="amt">{{money(r.price)}}</td>
+  <td><a class="stock-link" href="{{url_for('admin',page='stock',q=r.id)}}">{{r.units}} units</a></td>
+  <td>{% if r.rating %}<span class="score">★ {{r.rating}}</span>{% else %}—{% endif %}</td>
+  <td>{{badge('Live','green') if r.live else badge('Archived')}}</td>
+  <td><a class="edit-link" href="/admin/products/{{r.id}}" aria-label="Edit {{r.name}}">Edit</a></td>
+{% elif page=='stock' %}
+  <th scope="row">{{r.name}}<small>{{r.category}}</small></th>
+  <td>{{r.sku}}</td><td>{{weight(r.grams)}}</td><td class="amt">{{r.stock}}</td>
+  <td>{{badge('Out of stock','red') if r.stock==0 else badge('Low stock','gold') if r.stock<=5 else badge('In stock','green')}}</td>
+  <td><form method="post" class="inline-edit">{{csrf()}}
+    <input type="hidden" name="variant" value="{{r.variant_id}}"><input type="hidden" name="version" value="{{r.version}}"><input type="hidden" name="event" value="{{r.event}}">
+    <input type="number" name="stock" min="0" max="2147483647" required inputmode="numeric" value="{{r.stock}}" aria-label="Stock for {{r.name}} {{weight(r.grams)}}">
+    <button>Update</button>
+  </form></td>
+{% elif page=='customers' %}
+  <th scope="row">{{r.name}}</th><td>{{r.email}}</td><td>{{r.phone or '—'}}</td>
+  <td>{{r.purchases}}</td><td>{{badge('Active','green') if r.subscribed else badge('None')}}</td>
+  <td>{{r.joined.strftime('%d %b %Y')}}</td>
+{% elif page=='orders' %}
+  {% set short=r.id.split('-')[0]~'-'~r.id.split('-')[-1][:8] %}
+  <th scope="row"><button type="button" class="expand" aria-controls="info-{{loop.index}}" aria-expanded="true" aria-label="Order details {{short}}"><span aria-hidden="true">›</span>{{short}}</button></th>
+  <td>{{r.name}}</td>
+  <td>{% for name,grams,n,cost in r.packs[:2] %}<div class="ordered">{{name}} <small>{{weight(grams)}} × {{n}}</small></div>{% endfor %}
+      {% if r.packs|length>2 %}<small>+ {{r.packs|length-2}} more</small>{% endif %}</td>
+  <td class="amt">{{money(r.total)}}</td>
+  <td>{{r.method}}<small class="payment-{{r.state}}">{{r.state|replace('_',' ')|capitalize}}</small></td>
+  <td>{{r.placed.strftime('%d %b %Y')}}</td>
+  <td>{{badge(r.status,{'Confirmed':'green','Processing':'gold','Shipped':'blue','Delivered':'teal','Cancelled':'red'}[r.status])}}</td>
+  <td>
+    {% if r.status in next_state or r.state=='refund_due' or (r.status=='Delivered' and r.state=='unpaid') %}
+    <form method="post" class="inline-edit order-edit">{{csrf()}}
+      <input type="hidden" name="oid" value="{{r.id}}"><input type="hidden" name="event" value="{{r.event}}">
+      {% if r.status in next_state %}
+        <select name="target" aria-label="Update {{short}}" required>
+          <option value="" selected disabled>{{r.status}}</option>
+          <option>{{next_state[r.status]}}</option>
+          {% if r.status!='Shipped' %}<option>Cancelled</option>{% endif %}
+        </select><button>Save</button>
+      {% elif r.state=='refund_due' %}<button name="target" value="refund">Refund</button>
+      {% else %}<button name="target" value="capture">Collect COD</button>{% endif %}
+    </form>
+    {% else %}<span class="closed">Complete</span>{% endif %}
+  </td>
+</tr>
+<tr class="order-info" id="info-{{loop.index}}"><td colspan="8">
+  <div class="inside">
+    <div><b>Order details</b><small>{{r.id}}</small><p>{{r.placed.strftime('%d %b %Y · %I:%M %p IST')}}</p>
+    {% if r.contact %}<b>{{r.contact.recipient}} · {{r.contact.phone}}</b>{% endif %}<p>{{r.address}}</p></div>
+    <div><b>Items</b>{% for name,grams,n,cost in r.packs %}<p>{{name}} · {{weight(grams)}} × {{n}} <b>{{money(cost)}}</b></p>{% endfor %}</div>
+    <div><b>Order total</b>{% if r.subtotal!=none %}<p>Subtotal <b>{{money(r.subtotal)}}</b></p><p>Discount <b>−{{money(r.discount)}}</b></p><p>Delivery <b>{{money(r.delivery)}}</b></p>{% endif %}<p>Total <b>{{money(r.total)}}</b></p></div>
+  </div>
+</td>
+{% endif %}
+</tr>
+{% else %}
+<tr><td class="empty-list" colspan="{{fields[page]|length}}">
+{% if selected=='focus' and not term %}{{'No orders need attention.' if page=='orders' else 'All packs have more than five units.'}}
+{% else %}No matching {{page}}.{% endif %}
+{% if term or selected!='all' %}<a href="{{request.path}}">Clear filters</a>{% endif %}
+</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<div class="list-footer"><span>{{start+1 if total else 0}}–{{start+rows|length}} of {{total}} {{'packs' if page=='stock' else page}}</span>
+{% if pages>1 %}<nav aria-label="Pages">{% if number>1 %}<a href="{{link(selected,number-1)}}">← Previous</a>{% endif %}
+{{number}} / {{pages}}{% if number<pages %}<a href="{{link(selected,number+1)}}">Next →</a>{% endif %}</nav>{% endif %}
+</div>
+</div>

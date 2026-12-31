@@ -3,6 +3,12 @@ const orderForm = document.getElementById('checkout');
 const summary = document.getElementById('quote');
 const message = document.getElementById('quote-error');
 let pending = false;
+function labelPayment() {
+  orderForm.querySelector('#place-order').textContent =
+    orderForm.elements.namedItem('method').value === 'Razorpay' ? 'Continue to Razorpay' : 'Place demo order';
+}
+orderForm.elements.namedItem('method').addEventListener('change',labelPayment);
+labelPayment();
 orderForm.addEventListener('submit', async event => {
   if (pending) {
     event.preventDefault();
@@ -26,6 +32,7 @@ orderForm.addEventListener('submit', async event => {
     if (!response.ok || response.headers.get('X-Checkout-Quote') !== '1') throw Error();
     const html = await response.text();
     summary.innerHTML = html;
+    labelPayment();
     summary.querySelector('[name=coupon]').focus();
   } catch {
     message.textContent = 'Could not refresh the total. Check your cart and reload checkout before ordering.';

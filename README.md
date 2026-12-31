@@ -19,24 +19,24 @@ Set-Location -LiteralPath 'D:\Projects\Jaadi-Local-04\Jaadi-Crunch'
 
 ## Review the new storefront first
 
-Open **Explore Avakaya** from the home page. Switch the gallery image, try zoom and choose **500 g**. The pack costs ₹330, or ₹66 per 100 g. Add it, choose **Keep shopping**, then add one 250 g pack at ₹180. The two separate lines should total ₹510 before coupons. Increase the smaller pack once to get ₹690, then reduce it again. Remove both before trying the Mango example below.
+Open **Explore Avakaya** from the home page. Switch the gallery image, try zoom and choose **500 g**. The pack costs ₹330, or ₹66 per 100 g. Add it, then choose and add one 250 g pack at ₹180. The badge should show 2. Select the cart icon. The two separate lines should total ₹510 before coupons. Increase the smaller pack once to get ₹690, then reduce it again. Remove both before trying the Mango example below.
 
-The homepage, category shelves, shop, product view, cart drawer and shared navigation use the new design. Homepage bestsellers have no buying controls. Other customer pages and the owner workspace retain their earlier workflows. The built-in food images are AI illustrations. All example names, prices and stock are for review only.
+The homepage, category shelves, shop, product view, cart page and shared navigation use the new design. Homepage bestsellers have no buying controls. Cart quantity edits save automatically with JavaScript enabled. If JavaScript is off, use Update cart. Once an order is delivered, choose Orders → Delivered → Write a review. Published ratings link from each shop card to the product’s customer reviews. The built-in food images are AI illustrations. All example names, prices and stock are for review only.
 
 ## Try one complete order
 
 1. Choose **Shop now**, search for Mango Pickle and open the product. Add one 250 g and one 500 g pack separately. On a fresh copy the two lines total ₹340 with free delivery. One size never consumes the other size's stock.
 2. Click **Sign in to checkout** and **Create account**. Use a made-up name and an address such as shopper@example.invalid. Choose a unique demo password of at least 15 characters. Do not reuse a real password.
 3. Choose **Merge carts**, review quantities, then **Checkout**. Enter fictional contact details, a ten-digit mobile number starting with 6–9, and a six-digit PIN starting with 1–9. Apply **JAADI10** once. The example total becomes ₹306.
-4. Select **Cash on delivery** and **success**. Place the demo order and inspect the receipt. A customer can cancel a confirmed order. Leave it active to try the owner actions below.
+4. Select **Cash on delivery**. Place the demo order and inspect the receipt. A customer can cancel a confirmed order. Leave it active to try the owner actions below.
 5. In **Account**, open **Set up password recovery** and generate a private offline code using the demo password. Keep it somewhere safe. A lost password can only be reset with a previously generated unused code. There is no email service.
-6. For a separate trial select UPI, Card or NetBanking and failed or cancelled. The basket should remain intact. Never enter bank details.
+6. For online checkout, stop the store and run Start-Razorpay-Test.cmd. Enter only your Razorpay Test Mode key pair in that window. Select Razorpay at checkout. Use My Orders to resume or check a pending attempt. Never enter real banking details. Start-Local.cmd keeps online payments off.
 
 ## Owner and recruiter views
 
 - Open [Owner login](http://localhost:5058/admin/login) in a separate browser profile to keep your customer session active. During first setup, paste the private, single-use setup code printed in the terminal and create a localhost test passkey in a recent Chrome or Edge version. Use a test profile and the browser's device verification prompt. No shared admin password exists.
 - Save the displayed recovery code offline and choose **I saved the code**. Sign in with the passkey. Keep both kinds of codes private. If the device is lost, use **Lost your passkey?** and the recovery code. The replacement invalidates prior owner sessions. If both are lost, use a fresh extraction for a new demo.
-- On **Orders**, give a reason and progress through Process, Ship, Deliver and Collect COD. Check the customer's order history and points. Publish a delivered buyer's review in **Reviews**. Cancel a separate paid demo order before shipping and record its refund separately.
+- On **Orders**, select Processing, Shipped and Delivered in sequence, saving each change, then use Collect COD. Check the customer's order history and points. Publish a delivered buyer's review in **Reviews**. Cancel a separate paid demo order before shipping and record its refund separately.
 - On **Products**, use **Add product** to add details, weights, prices, stock and a cover in one form. Use your own still JPEG, PNG or WebP photo up to 2 MiB and 12 megapixels. Save, then edit to associate other photos with individual weights. Archive products to preserve history. Existing plan items are protected.
 - **View Store** is read-only. An owner sign-in in the same browser replaces the shopper session. The shopper's saved account cart persists for their next sign-in. Sign out of the owner profile before shopping.
 - The footer opens a separate static recruiter demo with fictional records. It has no write access.
@@ -61,4 +61,4 @@ The automated browser run uses disposable data, a virtual authenticator and port
 
 ## Source map
 
-Start with app_local.py and shop.py. The current storefront uses templates/shop.html, its partials and static/theme.css. The new layout and interactions live in static/pantry.css and static/pantry.js. Owner pages use templates/owner.html. The checks/fixtures directory keeps earlier HTML samples only for the catalogue regression tests. To change starter pack data for a new test, work on a separate extraction before its first launch. Once initialized, use the owner editor for updates.
+Start with app_local.py and shop.py. The current storefront uses templates/shop.html, its partials and static/theme.css. The new layout and interactions live in static/pantry.css and static/pantry.js. Owner pages use templates/owner.html and static/owner.css. Cart quantity changes use static/basket.js. The checks/fixtures directory keeps earlier HTML samples only for the catalogue regression tests. To change starter pack data for a new test, work on a separate extraction before its first launch. Once initialized, use the owner editor for updates.

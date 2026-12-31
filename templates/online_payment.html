@@ -1,0 +1,37 @@
+<section class="order-card" style="max-width:36rem;margin:3rem auto">
+  <div class="kicker">Razorpay · Test mode</div>
+  {% if a.state=='closed' %}
+    <h1>Checkout closed</h1>
+    <p>No store order was placed. You can return to your cart.</p>
+  {% elif a.state=='refunded' %}
+    <h1>Test refund processed</h1><p>Your cart was not charged. No real money moved.</p>
+  {% else %}
+    <h1 style="font-size:2.4rem">₹{{'%.2f'|format(a.amount/100)}}</h1>
+    {% if a.state=='refund_due' %}
+      <p>The test payment arrived after checkout changed. No order was placed. Request a full test refund below.</p>
+    {% elif a.state=='creating' %}
+      <p>Preparing checkout. Refresh in a few seconds. If it stalls, you can close this attempt after 30 seconds.</p>
+    {% else %}
+      <p>Use test details only. No real payment or delivery will take place.</p>
+      <p>If you have already paid, check the payment status before trying again.</p>
+    {% endif %}
+    {% if not ready %}<p>Restart with the original Razorpay test keys to resume this checkout.</p>{% endif %}
+    <form id="test-pay" method="post">{{csrf()}}
+      {% if ready and a.state=='open' %}
+        <button id="pay-now" type="button" data-key="{{a.key_id}}" data-order="{{a.remote_id}}" data-amount="{{a.amount}}" hidden>Pay with Razorpay</button>
+        <p role="status" id="pay-info">Loading Razorpay. If it does not load, check your internet connection.</p>
+        <button name="action" value="check">Check payment status</button>
+      {% elif ready and a.state=='refund_due' %}
+        <button name="action" value="refund">Request or check test refund</button>
+      {% endif %}
+      {% if a.state in ('creating','open') and ready %}
+        <button name="action" value="leave" class="link">Close checkout and return to cart</button>
+      {% endif %}
+    </form>
+    {% if ready and a.state=='open' %}
+      <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
+      <script defer src="/static/razorpay-test.js"></script>
+    {% endif %}
+  {% endif %}
+  <p><a href="/cart" class="under">Cart</a> · <a href="/my-orders" class="under">My orders</a></p>
+</section>

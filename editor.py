@@ -80,9 +80,7 @@ def save(pid):
             if price!=cost:
                 q('update product_variants set price_inr=%s where variant_id=%s',(price,vid))
             if stock!=count:
-                reason=f.get('reason','').strip()
-                check(0<len(reason)<=180,'Explain the stock change before saving.')
-                g.store.adjust(g.key,vid,version,stock,reason,uuid4())
+                g.store.adjust(g.key,vid,version,stock,f'Owner set stock to {stock} in product editor',uuid4())
         for w,(price,stock,ver) in packs.items():
             check(ver=='','Reload before adding this pack.')
             vid=uuid4()
@@ -140,10 +138,8 @@ def install(app):
     @app.get('/admin/products')
     def products_admin():
         if not g.owner:return redirect('/admin/login')
-        rows=g.db.execute("""select product_id,name,products.is_active,count(*),sum(stock),min(price_inr)
-            from products join product_variants using(product_id) join inventory using(variant_id)
-            group by products.product_id order by products.is_active desc, name""").fetchall()
-        return render_template('owner.html',page='products',catalogue=rows)
+        from admin_tables import listing
+        return listing('products')
 
     @app.route('/admin/products/<pid>',methods=['GET','POST'])
     def edit_product(pid):

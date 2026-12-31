@@ -102,6 +102,8 @@ def connect(app,catalog,view,listing):
         if not g.owner:
             if request.method=='POST':abort(403)
             return redirect('/admin/login')
+        from admin_tables import listing, ACTION
+        if page in ('orders','stock','customers'):return listing(page)
         if page=='delivery':
             from delivery_rules import manage
             return manage()
@@ -113,44 +115,36 @@ def connect(app,catalog,view,listing):
         if request.method=='POST':
             f=request.form
             if page=='view-store':return redirect('/')
-            if page=='orders':
-                if f['target'] in ('capture','refund'):g.store.settle(g.key,f['oid'],f['target'],UUID(f['event']))
-                else:g.store.transition(g.key,f['oid'],f['target'],f['reason'],True)
-            elif page=='stock':g.store.adjust(g.key,UUID(f['variant']),int(f['version']),int(f['stock']),f['reason'],UUID(f['event']))
-            elif page=='reviews':g.store.moderate(g.key,UUID(f['id']),f['state'])
+            if page=='reviews':g.store.moderate(g.key,UUID(f['id']),f['state'])
             elif page=='plans':
                 flash(process(g.store,today()).summary())
-            if page in ('orders','stock','reviews'):
-                flash({'orders':'Order updated.', 'stock':'Stock updated.', 'reviews':'Review updated.'}[page])
+            if page=='reviews':flash('Review updated.')
             return redirect('/admin/'+page+('?focus=1' if focus else ''))
         if page=='view-store':abort(405)
         rows=[]
         # Keep the queue count and the filtered list on the same action rules.
-        needs_action = """(o.status in ('Confirmed','Processing','Shipped')
-            or (o.status='Delivered' and p.state='unpaid') or p.state='refund_due')"""
-        if page in ('dashboard','orders'):
-            rows=q(f"""select o.order_id,o.status,o.total_inr,p.state,o.payment_method,gen_random_uuid(),
-                (select string_agg(product_name||' '||weight_grams||' g × '||quantity,', ') from order_items where order_id=o.order_id)
-                from orders o join payments p using(order_id)
-                where not %s or {needs_action}
-                order by placed_at desc,o.order_id limit %s""",(focus,5 if page=='dashboard' else 500)).fetchall()
-        elif page=='customers':
-            rows=q("""select u.name, u.email, u.created_at, (select count(*) from orders o where o.user_id=u.user_id),
-                         exists(select from subscriptions s where s.user_id=u.user_id and s.status='Active')
-                       from users u where account_role='customer' order by created_at desc""").fetchall()
-        elif page=='stock':
-            rows=q("""select p.name,v.sku,v.variant_id,i.stock,i.version,gen_random_uuid()
-                from inventory i join product_variants v using(variant_id) join products p using(product_id) where not %s or stock<=5 order by stock,sku""",(focus,)).fetchall()
+        needs_action = ACTION
+        if page=='dashboard':
+            rows=q("""select o.order_id,o.status,o.total_inr,p.state,o.payment_method,gen_random_uuid(),
+                (select string_agg(product_name||' '||weight_grams||' g × '||quantity,', ') from order_items where order_id=o.order_id),u.name
+                from orders o join payments p using(order_id) join users u on u.user_id=o.user_id
+                order by placed_at desc,o.order_id limit 5""").fetchall()
         elif page=='reviews':
             rows=q("select r.id,p.name,r.rating,r.comment,r.state from reviews r join products p using(product_id) where not %s or r.state='pending' order by r.created_at desc",(focus,)).fetchall()
         elif page=='plans':
             rows=q("""select p.name,p.diet,s.status,s.next_date,d.state from subscriptions s join plans p on s.plan_version=p.id
               join subscription_deliveries d on d.subscription_id=s.subscription_id and d.scheduled=s.next_date order by s.next_date""").fetchall()
+        alerts=[]
         summary=metrics=None
         if page=='dashboard':
             metrics=g.store.metrics(g.key)
+            alerts=q("""select p.name,v.weight_grams,i.stock from inventory i
+                       join product_variants v using(variant_id) join products p using(product_id)
+                       where i.stock<=5 order by i.stock,v.sku limit 5""").fetchall()
             summary=q(f"""select (select count(*) from orders),(select count(*) from inventory where stock<=5),
                      (select count(*) from reviews where state='pending'),(select count(*) from subscriptions where status='Active'),
-                     (select count(*) from orders o join payments p using(order_id) where {needs_action})""").fetchone()
+                     (select count(*) from orders o join payments p using(order_id) where {needs_action}),
+                     (select count(*) from products where is_active),
+                     (select count(*) from users where account_role='customer')""").fetchone()
         worker=app.extensions.get('box_worker')
-        return render_template('owner.html',page=page,rows=rows,worker=worker,summary=summary,metrics=metrics,focus=focus)
+        return render_template('owner.html',page=page,rows=rows,worker=worker,summary=summary,metrics=metrics,focus=focus,alerts=alerts)
