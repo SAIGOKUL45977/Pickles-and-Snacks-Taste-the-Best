@@ -18,6 +18,10 @@
 .owner-top .link{background:none;color:var(--accent);padding-inline:4px}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
 .metrics a,.overview section,.shortcuts{background:white;border:1px solid var(--edge);box-shadow:0 3px 9px #0a311207;border-radius:14px;padding:20px;min-width:0}
+.metrics a:hover,.priorities a:hover,.shortcuts a:hover{border-color:#78a18e;box-shadow:0 4px 12px #12382c16}
+.metrics a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.overview .sale:hover,.alert-row:hover{background:#f4f8f5}
+.dash-title a:hover,.owner-top .link:hover{color:#702613}
 .metrics i{display:grid;place-items:center;width:45px;height:45px;border-radius:12px;background:#e6f1eb;color:#17583d;flex:none}
 .metrics i .symbol{width:23px;height:23px}
 .metrics a:nth-child(2) i{background:#ffedd9;color:#934410}

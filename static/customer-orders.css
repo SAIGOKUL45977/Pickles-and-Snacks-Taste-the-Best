@@ -56,7 +56,7 @@
 .history li.cancelled:after{background:var(--rust);box-shadow:0 0 0 5px #fee8dd}
 .history li:last-child{padding-bottom:0}
 .history span{display:block;margin-top:3px;font-size:14px}
-.fulfilment .link{min-height:44px;text-decoration:underline}
+.fulfilment .link{min-height:44px;color:#84391e}
 .receipt .cancel-check{border-color:var(--rust)}
 .cancel-check button{margin:3px 4px 3px 0}
 .cancel-check [value=confirm]{background:white;color:var(--rust);border:1px solid var(--rust)}

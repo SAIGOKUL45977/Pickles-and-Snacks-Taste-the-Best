@@ -37,7 +37,7 @@
 .records.products tbody th{min-width:170px}
 .records.customers td:nth-child(2){min-width:190px}
 .records .edit-link{background:#fff;border:1px solid #b7c9bb;color:var(--ink);display:inline-block;padding:7px 15px}
-.stock-link{text-decoration:underline;text-decoration-color:#aec8b9;text-underline-offset:4px}
+.stock-link{color:#236445}.stock-link:hover{color:var(--accent)}
 .score{color:#885315;font-weight:bold}
 .inline-edit{gap:7px;margin:0}
 .inline-edit input,.inline-edit select{border:1px solid #bdcdc3;background:white;color:var(--ink);padding:8px 9px;font:14px Lato,sans-serif;border-radius:7px;width:auto;min-width:0;height:36px}
