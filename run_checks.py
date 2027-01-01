@@ -30,7 +30,7 @@ def run(selected):
             else:
                 suite.exercise(state.writer,c,app)
     if not selected or 'unit' in selected:
-        tests=unittest.defaultTestLoader.loadTestsFromNames(['test_db_portfolio','test_app_portfolio'])
+        tests=unittest.defaultTestLoader.loadTestsFromNames(['test_db_portfolio','test_app_portfolio','test_local_payments'])
         if not unittest.TextTestRunner().run(tests).wasSuccessful(): raise SystemExit(1)
     if not selected or 'integration' in selected:
         from integration import exercise

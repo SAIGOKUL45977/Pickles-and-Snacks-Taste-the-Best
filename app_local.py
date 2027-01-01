@@ -14,27 +14,17 @@ ROOT = Path(__file__).resolve().parent
 
 def main():
     print("Preparing your local store. Keep this window open.",flush=True)
-    gateway=None
-    if '--razorpay-test' in sys.argv:
-        from getpass import getpass, GetPassWarning
-        import warnings
-        from razorpay_test import RazorpayTest
-        key=input('Razorpay TEST Key ID (rzp_test_...): ').strip()
-        if not key.startswith('rzp_test_'):
-            sys.exit('Only Razorpay Test Mode key IDs are allowed.')
-        with warnings.catch_warnings():
-            warnings.simplefilter('error',GetPassWarning)
-            try:
-                secret=getpass('Test Key Secret (hidden): ').strip()
-            except GetPassWarning:
-                sys.exit('A private prompt is required. Run Start-Razorpay-Test.cmd directly.')
+    from local_payments import choose_gateway
+    gateway = None
+    if '--razorpay-test' in sys.argv or '--choose-payment' in sys.argv:
         try:
-            gateway=RazorpayTest(key,secret)
-        except ValueError as exc:
-            print(str(exc))
-            sys.exit(1)
-        del secret
-        print('Razorpay Test Mode selected. Credentials checked on first online checkout.')
+            gateway = choose_gateway(test_only='--razorpay-test' in sys.argv)
+        except (KeyboardInterrupt, EOFError):
+            sys.exit('Startup cancelled.')
+    if gateway is not None:
+        print('Cash on delivery + Razorpay Test Mode. Credentials checked on first API call.')
+    else:
+        print('Cash on delivery only. For Razorpay, run Start-Local.cmd and select 1.')
     with database(ROOT / ".local") as db:
         setup=secrets.token_urlsafe(24)
         app=build(db.reader, db.writer, setup=setup, gateway=gateway)

@@ -6,7 +6,7 @@ This is a complete local review build for a fictional portfolio store. It runs o
 
 1. Keep the original ZIP. In File Explorer, right-click it and choose **Extract All**. Set the destination to `D:\Projects\Jaadi-Local-04`. Use a fresh, writable folder outside OneDrive and outside the other repositories.
 2. Open `D:\Projects\Jaadi-Local-04\Jaadi-Crunch` and double-click **Start-Local.cmd**. Use your regular Windows account. The launcher expects 64-bit Python 3.12, the version already used for the reader test.
-3. The first run downloads Python packages and PostgreSQL binaries into a separate .venv folder. Keep the window open. Allow time for the first database initialization. No separate PostgreSQL setup, AWS key, database URL or .env file is needed.
+3. The first run downloads Python packages and PostgreSQL binaries into a separate .venv folder. Keep the window open. Choose **1** for Cash on Delivery and Razorpay Test Mode or **2** for Cash on Delivery only. Allow time for the first database initialization. No separate PostgreSQL setup, AWS key, database URL or .env file is needed.
 4. Open [the store](http://localhost:5058/) if your default browser does not open it. Use localhost consistently. Browser cookies differ between localhost and 127.0.0.1.
 5. Stop with **Ctrl+C** in the running window. Wait for it to return before restarting. On restart sign in again. Accounts, account carts, products, uploaded photos, orders and passkey registrations remain in this copy. Unsigned guest sessions may be lost on restart.
 
@@ -30,7 +30,19 @@ The homepage, category shelves, shop, product view, cart page and shared navigat
 3. Choose **Merge carts**, review quantities, then **Checkout**. Enter fictional contact details, a ten-digit mobile number starting with 6–9, and a six-digit PIN starting with 1–9. Apply **JAADI10** once. The example total becomes ₹306.
 4. Select **Cash on delivery**. Place the demo order and inspect the receipt. A customer can cancel a confirmed order. Leave it active to try the owner actions below.
 5. In **Account**, open **Set up password recovery** and generate a private offline code using the demo password. Keep it somewhere safe. A lost password can only be reset with a previously generated unused code. There is no email service.
-6. For online checkout, stop the store and run Start-Razorpay-Test.cmd. Enter only your Razorpay Test Mode key pair in that window. Select Razorpay at checkout. Use My Orders to resume or check a pending attempt. Never enter real banking details. Start-Local.cmd keeps online payments off.
+6. For online checkout, choose **Razorpay · Test mode**. Use **My orders** to resolve older checkouts before paying again. Follow [the payment checks](PAYMENT-CHECK.md).
+
+## One Windows launcher
+
+Run **Start-Local.cmd**. The previous Start-Razorpay-Test.cmd shortcut also opens this menu.
+
+- **1** enables COD and test checkout. It looks for this folder’s saved pair under your Windows account. If absent, enter the original Test Key ID and hidden Test Key Secret. Key format is validated locally. The provider checks the pair on the first API call.
+- **2** enables COD only and skips credential access. Directly starting app_local.py without arguments also keeps Razorpay off.
+- **3** uses a manually entered test pair. To resolve earlier payments and refunds, use the same key ID and secret that created them. Never switch to live keys.
+
+At the save prompt, **Enter** keeps the new pair in memory for this run. **Y** saves or replaces the pair in Windows Credential Manager for this Windows login, computer and project path. Other software running under that Windows login could access it. Skip saving on a shared account. To remove the saved pair, stop the store and open Control Panel → Credential Manager → Windows Credentials → Generic Credentials. Find the JaadiCrunch/RazorpayTest entry printed by this launcher and remove it. This does not revoke the Razorpay key. If Windows storage is unavailable, the launcher uses session-only input. No plaintext file fallback is used.
+
+For an isolated first-start check, run `.\.venv\Scripts\python.exe checks\clean_start.py`. It creates a temporary database. See [EC2 readiness](EC2-READINESS.md) before planning a separate deployment.
 
 ## Owner and recruiter views
 

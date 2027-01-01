@@ -9,3 +9,4 @@ Pillow==13.0.0
 tzdata==2026.6
 pgserver==0.1.4
 fasteners==0.20
+pywin32==311; sys_platform == "win32"

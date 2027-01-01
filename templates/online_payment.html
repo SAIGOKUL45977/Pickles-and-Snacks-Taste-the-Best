@@ -8,14 +8,14 @@
   {% else %}
     <h1 style="font-size:2.4rem">₹{{'%.2f'|format(a.amount/100)}}</h1>
     {% if a.state=='refund_due' %}
-      <p>The test payment arrived after checkout changed. No order was placed. Request a full test refund below.</p>
+      <p>Checkout changed before we could verify this payment. No order was placed. Do not pay again. Use the button below to request a full test refund or check its status.</p>
     {% elif a.state=='creating' %}
       <p>Preparing checkout. Refresh in a few seconds. If it stalls, you can close this attempt after 30 seconds.</p>
     {% else %}
       <p>Use test details only. No real payment or delivery will take place.</p>
       <p>If you have already paid, check the payment status before trying again.</p>
     {% endif %}
-    {% if not ready %}<p>Restart with the original Razorpay test keys to resume this checkout.</p>{% endif %}
+    {% if not ready %}<p>Run Start-Local.cmd and choose 1 with the original test keys. If a different pair is saved, choose 3. Check this payment before trying again.</p>{% endif %}
     <form id="test-pay" method="post">{{csrf()}}
       {% if ready and a.state=='open' %}
         <button id="pay-now" type="button" data-key="{{a.key_id}}" data-order="{{a.remote_id}}" data-amount="{{a.amount}}" hidden>Pay with Razorpay</button>

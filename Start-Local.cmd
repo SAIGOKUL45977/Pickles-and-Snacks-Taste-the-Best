@@ -18,15 +18,15 @@ if errorlevel 1 (
   echo This build needs Python 3.12 64-bit. See README.md.
   goto :fail
 )
-if not exist ".venv\jaadi-04-ready" (
+if not exist ".venv\jaadi-04-launcher-ready" (
   echo Installing the local app and PostgreSQL. Internet required once.
   "%PY%" -m pip install --disable-pip-version-check --only-binary=:all: -r requirements.txt
   if errorlevel 1 goto :fail
   "%PY%" -m pip check
   if errorlevel 1 goto :fail
-  echo ready>".venv\jaadi-04-ready"
+  echo ready>".venv\jaadi-04-launcher-ready"
 )
-"%PY%" -u app_local.py
+"%PY%" -u app_local.py --choose-payment
 if errorlevel 1 goto :fail
 
 exit /b 0

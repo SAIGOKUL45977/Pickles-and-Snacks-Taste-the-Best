@@ -4,7 +4,7 @@ Use a disposable local store and fictional details. Never enter a real UPI ID, b
 
 ## Prepare
 
-1. Start the store with `Start-Razorpay-Test.cmd`. Enter the test key pair in the launcher. Leave the terminal open.
+1. Run `Start-Local.cmd` and choose **1**. Use the same test key pair for the entire attempt. Choose **3** at startup if the saved keys belong to another test account. Leave the terminal open.
 2. Sign in as a customer at [localhost](http://localhost:5058/). Use a separate browser profile for the [owner](http://localhost:5058/admin/login). Use localhost consistently. Opening View Store as the owner switches that profile to browse-only mode.
 3. In [Stock](http://localhost:5058/admin/stock), search for `JC-AVK-250`. Record the **Available** count for Avakaya Pickle, 250 g. Leave the stock input alone. Record the **All orders** count on [Admin Orders](http://localhost:5058/admin/orders) with filters cleared. Avoid other orders or scheduled box runs during the test.
 4. Check [My Orders](http://localhost:5058/my-orders) for any pending payment. If a previous checkout might have succeeded, use **Check payment status** before attempting another payment. Close a failed checkout and return to the cart if needed.
