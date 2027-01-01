@@ -23,6 +23,8 @@ class WindowsStore:
     def load(self):
         try:
             record = self.api.CredRead(TARGET, self.api.CRED_TYPE_GENERIC, 0)
+        except (TypeError, ValueError):
+            raise OSError('Invalid credential response') from None
         except self.error as exc:
             if exc.winerror == 1168:  # ERROR_NOT_FOUND
                 return None
@@ -39,10 +41,15 @@ class WindowsStore:
                 'TargetName': TARGET,
                 'Persist': self.api.CRED_PERSIST_LOCAL_MACHINE,
                 'UserName': gateway.key,
-                'CredentialBlob': gateway._secret.encode('utf-16-le'),
+                # pywin32 311 converts Python text to WCHARs on write.
+                # CredRead returns the stored bytes, decoded in load().
+                'CredentialBlob': gateway._secret,
             }, 0)
-        except self.error:
+        except (self.error, TypeError, ValueError):
             raise OSError('Credential save failed') from None
+        saved = self.load()
+        if saved is None or saved.key != gateway.key or saved._secret != gateway._secret:
+            raise OSError('Credential verification failed')
 
 
 def prompt_keys():
@@ -86,11 +93,11 @@ def choose_gateway(*, test_only=False):
     gateway = prompt_keys()
     if vault is not None:
         print('Skip saving on a shared Windows account. Keep the original keys for pending payments.')
-        if input('Save or replace this folder test keys in Windows Credential Manager? [y/N] ').strip().lower() in ('y', 'yes'):
+        if input('Save or replace the test keys for this folder in Windows Credential Manager? [y/N] ').strip().lower() in ('y', 'yes'):
             try:
                 vault.save(gateway)
             except OSError:
-                print('Could not save the keys. They will be used for this session only.')
+                print('Could not verify the saved keys. Continuing with the entered test keys for this session.')
             else:
                 print('Saved under Windows Credentials > Generic Credentials >', TARGET)
     return gateway

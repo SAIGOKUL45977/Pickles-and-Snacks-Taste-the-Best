@@ -28,7 +28,8 @@ class LocalPayments(TestCase):
         with patch.object(launcher, 'os', SimpleNamespace(name='nt')), redirect_stdout(out), \
              patch('builtins.input', side_effect=answers), patch.object(launcher.getpass,'getpass',return_value=secret):
             result = launcher.choose_gateway()
-        self.assertNotIn(secret, out.getvalue())
+        self.output = out.getvalue()
+        self.assertNotIn(secret, self.output)
         self.assertNotIn(KEY, out.getvalue())
         return result
 
@@ -40,13 +41,22 @@ class LocalPayments(TestCase):
         self.assertEqual(self.start('', KEY, '').key, KEY)
         self.api.CredWrite.assert_not_called()
 
+    def emulate_write(self, record, flags):
+        # pywin32 311 accepts str on write but returns bytes on read.
+        blob = record["CredentialBlob"]
+        if not isinstance(blob, str):
+            raise TypeError("Objects of type 'bytes' can not be converted to Unicode.")
+        self.api.CredRead.side_effect = None
+        self.api.CredRead.return_value = dict(record, CredentialBlob=blob.encode("utf-16-le"))
+
     def test_remember_and_load(self):
+        self.api.CredWrite.side_effect = self.emulate_write
         self.start('1', KEY, 'y')
         record, flags = self.api.CredWrite.call_args.args
         self.assertEqual((record['Type'], record['Persist'], flags), (1,2,0))
         self.assertEqual(record['TargetName'], launcher.TARGET)
-        self.api.CredRead.side_effect = None
-        self.api.CredRead.return_value = record
+        self.assertEqual(record['CredentialBlob'], SECRET)
+        self.assertIn('Saved under Windows Credentials', self.output)
         self.assertEqual(self.start('1')._secret, SECRET)
         self.api.CredWrite.assert_called_once()
 
@@ -75,6 +85,19 @@ class LocalPayments(TestCase):
     def test_save_error_uses_memory_only(self):
         self.api.CredWrite.side_effect = FakeError(5)
         self.assertEqual(self.start('1', KEY, 'yes').key, KEY)
+
+    def test_conversion_error_keeps_checkout_available(self):
+        self.api.CredWrite.side_effect = TypeError('conversion rejected')
+        self.assertEqual(self.start('1', KEY, 'y').key, KEY)
+        self.assertIn('session', self.output)
+        self.assertNotIn('Saved under Windows Credentials', self.output)
+
+    def test_readback_mismatch_is_not_reported_as_saved(self):
+        self.api.CredRead.side_effect = None
+        self.api.CredRead.return_value = dict(UserName=KEY, CredentialBlob='other-fixture'.encode('utf-16-le'))
+        self.assertEqual(self.start('3', KEY, 'y')._secret, SECRET)
+        self.assertNotIn('Saved under Windows Credentials', self.output)
+        self.assertIn('session', self.output)
 
     def test_no_unmasked_fallback(self):
         with patch('builtins.input',return_value=KEY), patch.object(
