@@ -13,7 +13,7 @@
 <label>Recovery code<input type="password" name="code" autocomplete="off" required maxlength="60"></label>
 <button>Register replacement passkey</button><a href="/admin/login">Cancel and return to sign-in</a>
 {% elif enroll %}
-<h2>Set up your passkey</h2><label>Single-use code from the local terminal<input type="password" name="setup" required autocomplete="off"></label>
+<h2>Set up your passkey</h2><label>Single-use code from the {{'private setup' if config.HOSTED_DOMAIN else 'local terminal'}}<input type="password" name="setup" required autocomplete="off"></label>
 <p>Save your recovery code after enrollment. Your passkey stays registered across restarts.</p><button>Create passkey</button>
 {% else %}
 <h2>Owner sign-in</h2><button>Sign in with passkey</button><a href="/admin/recover">Lost your passkey?</a>
@@ -46,7 +46,7 @@
     <a href="/admin/{{page}}?focus=1" {% if focus %}aria-current="page"{% endif %}>{{label}}</a>
   </nav>
 {% endif %}
-{% if page=='plans' %}<form method="post">{{csrf()}}<button>Run due cycles</button></form><p>{% if worker %}Automatic checks every {{worker.interval}} seconds while the preview runs. Last check<br>{{worker.status()}}{% else %}Manual checks in this test run.{% endif %}<br>India time · Simulated cash on delivery</p>{% endif %}
+{% if page=='plans' %}<form method="post">{{csrf()}}<button>Run due cycles</button></form><p>{% if worker %}Automatic checks every {{worker.interval}} seconds while the preview runs. Last check<br>{{worker.status()}}{% else %}{% if config.HOSTED_DOMAIN %}Scheduled checks run separately on the server.{% else %}Manual checks in this test run.{% endif %}{% endif %}<br>India time · Simulated cash on delivery</p>{% endif %}
 {% if page=='dashboard' %}{% elif page=='delivery' %}{% include 'delivery.html' %}{% elif page=='coupons' %}{% include 'campaigns.html' %}{% elif page=='products' %}{% include 'editor.html' %}{% else %}{% for r in rows %}<form class="desk" id="row-{{loop.index}}" method="post">{{csrf()}}
 {% if page=='reviews' %}<input type="hidden" name="id" value="{{r[0]}}"><strong>{{r[1]}} · {{r[2]}}/5</strong><span>{{r[3]}}</span>{{r[4]}}<button name="state" value="published">Publish</button><button name="state" value="hidden">Hide</button>
 {% else %}<strong>{{r[0]}} · {{r[1]}}</strong>{{r[2]}} · {{r[3]}} · {{r[4]}}{% endif %}

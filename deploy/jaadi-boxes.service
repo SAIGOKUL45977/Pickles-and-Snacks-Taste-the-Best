@@ -1,0 +1,20 @@
+[Unit]
+Description=Process due Jaadi demo subscriptions
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=jaadi
+Group=jaadi
+WorkingDirectory=/opt/jaadi/current
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/jaadi/host.env
+ExecStart=/opt/jaadi/current/.venv/bin/python -B ec2.py run-due
+TimeoutStartSec=5min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+RestrictSUIDSGID=yes

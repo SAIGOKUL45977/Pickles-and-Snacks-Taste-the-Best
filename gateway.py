@@ -171,7 +171,7 @@ def install(app,writer,view):
             row=db.execute('select ref from razorpay_attempts where remote_id=%s',(remote,)).fetchone()
             if not row:return '',204
             try:
-                reconcile(Demo(db,'localhost'),api,get(db,row[0]),pid)
+                reconcile(Demo(db,app.config.get('HOSTED_DOMAIN','localhost')),api,get(db,row[0]),pid)
             except GatewayError:
                 return '',503
         return '',204

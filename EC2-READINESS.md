@@ -1,6 +1,6 @@
 # EC2 readiness for the portfolio store
 
-**Decision on 1 January 2027 — hold deployment.** The current branch runs a disposable local PostgreSQL development server. The earlier EC2 Flask app uses DynamoDB. Copying the local folder over that app would break the launch and login assumptions.
+**Decision on 1 January 2027 — hold deployment.** The approved Windows branch runs a local PostgreSQL development server. The preparation branch adds a separate hosted entry point. See [the private release guide](deploy/README.md). The earlier EC2 Flask app uses DynamoDB. Copying the local folder over that app would break the launch and login assumptions.
 
 ## Clean first release
 

@@ -30,12 +30,21 @@ def packs(filename=ROOT / "catalogue.csv"):
         raise ValueError("Incomplete starter catalogue")
 
 
-def initialize(conn):
+def initialize(conn, *, atomic=False):
     from seed_extra import extras
     rows = list(packs())
     q = conn.execute
     for name in ("00_base", "01_catalogue", "02_accounts", "03_checkout", "04_extensions"):
-        q((ROOT / "sql" / (name + ".sql")).read_text(encoding="utf-8"))
+        ddl=(ROOT / "sql" / (name + ".sql")).read_text(encoding="utf-8")
+        if atomic and name != "00_base":
+            # Keep all schema changes inside the hosted bootstrap transaction.
+            lines=ddl.splitlines()
+            if lines.count("BEGIN;")!=1 or lines.count("COMMIT;")!=1:
+                raise RuntimeError("Unexpected migration wrapper")
+            ddl="\n".join(line for line in lines if line not in ("BEGIN;","COMMIT;"))
+        q(ddl)
+    if atomic:
+        q("SET LOCAL search_path=pickles_demo,pg_catalog")
     with conn.transaction():
         seen = set()
         for pid, vid, grams, rupees, stock, row in rows:

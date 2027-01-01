@@ -13,10 +13,10 @@ from webauthn.helpers.structs import (PublicKeyCredentialDescriptor,
 from webauthn.helpers.exceptions import WebAuthnException
 from service import digest
 
-HOST = 'localhost'
-ORIGIN = 'http://localhost:5058'
-
 def install_access(app, setup):
+    domain=app.config.get('HOSTED_DOMAIN')
+    HOST=domain or 'localhost'
+    ORIGIN='https://'+domain if domain else 'http://localhost:5058'
     # Single-process fixture only. Bound independent budgets so bad recovery
     # attempts do not prevent the original owner from signing in.
     windows = {'setup': deque(), 'recover': deque(), 'login': deque()}
@@ -35,7 +35,7 @@ def install_access(app, setup):
     @app.route('/admin/login', methods=['GET','POST'])
     @app.route('/admin/recover', methods=['GET','POST'])
     def owner_login():
-        if request.host != 'localhost:5058':
+        if request.host != (domain or 'localhost:5058'):
             if request.method=='POST': abort(403)
             return redirect(ORIGIN+request.path)
         if g.owner: return redirect('/admin/dashboard')
@@ -54,6 +54,8 @@ def install_access(app, setup):
                     if request.method=='GET':return redirect('/admin/login')
                     abort(403)
                 mode = 'recover' if recovery else ('login' if keys else 'setup')
+                if mode=='setup' and (not setup or stored):
+                    abort(403)
                 if request.method=='GET':
                     return render_template('owner.html',page='login',enroll=mode=='setup',recover=recovery)
                 if f['action']=='start':
@@ -73,7 +75,7 @@ def install_access(app, setup):
                         opts=generate_authentication_options(rp_id=HOST,challenge=challenge,
                             allow_credentials=descriptors,user_verification=UserVerificationRequirement.REQUIRED)
                     else:
-                        opts=generate_registration_options(rp_id=HOST,rp_name='Jaadi local demo',
+                        opts=generate_registration_options(rp_id=HOST,rp_name='Jaadi & Crunch' if domain else 'Jaadi local demo',
                             user_id=uid.bytes,user_name='Owner',challenge=challenge,
                             exclude_credentials=descriptors,authenticator_selection=AuthenticatorSelectionCriteria(
                                 user_verification=UserVerificationRequirement.REQUIRED))
@@ -95,8 +97,8 @@ def install_access(app, setup):
                         q('update passkeys set revoked_at=now() where user_id=%s and revoked_at is null',(uid,))
                         q('update sessions set revoked_at=now() where user_id=%s and revoked_at is null',(uid,))
                     q("""insert into passkeys(user_id,credential_id,public_key,rp_id,label,sign_count)
-                        values(%s,%s,%s,'localhost','Local owner',%s)""",
-                        (uid,key.credential_id,key.credential_public_key,key.sign_count))
+                        values(%s,%s,%s,%s,'Owner',%s)""",
+                        (uid,key.credential_id,key.credential_public_key,HOST,key.sign_count))
                     # Retire all pending attempts, including other recovery tabs.
                     q('delete from challenges where user_id=%s',(uid,))
                     code=secrets.token_urlsafe(32)

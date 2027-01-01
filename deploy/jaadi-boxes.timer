@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Jaadi demo subscription dates every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+Unit=jaadi-boxes.service
+
+[Install]
+WantedBy=timers.target

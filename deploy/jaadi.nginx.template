@@ -1,0 +1,39 @@
+# Include in the nginx http block only on the dedicated staging host.
+limit_req_zone $binary_remote_addr zone=jaadi_views:10m rate=10r/s;
+map $uri $jaadi_guard {
+    default "";
+    ~^/(login|register|reset-password|admin/login|admin/recover)$ $binary_remote_addr;
+}
+limit_req_zone $jaadi_guard zone=jaadi_auth:10m rate=15r/m;
+server {
+    listen 80;
+    server_name HOSTNAME_HERE;
+    return 308 https://HOSTNAME_HERE$request_uri;
+}
+server {
+    listen 443 ssl;
+    server_name HOSTNAME_HERE;
+    if ($host != HOSTNAME_HERE) { return 421; }
+    ssl_certificate /etc/letsencrypt/live/HOSTNAME_HERE/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/HOSTNAME_HERE/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    client_max_body_size 11m;
+    limit_req_status 429;
+    # Keep private until the final acceptance checks. Allow your review IP above deny all.
+    allow 127.0.0.1;
+    deny all;
+    location / {
+        limit_req zone=jaadi_views burst=60 nodelay;
+        limit_req zone=jaadi_auth burst=10 nodelay;
+        proxy_pass http://127.0.0.1:8058;
+        proxy_set_header Host HOSTNAME_HERE;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Protocol "";
+        proxy_set_header X-Forwarded-SSL "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header Forwarded "";
+        proxy_read_timeout 65s;
+    }
+}

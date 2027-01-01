@@ -65,7 +65,7 @@
 <script src="/static/boxes.js"></script>
 {% else %}<p>No boxes are available today.</p>{% endif %}
 <details class="cycle-note"><summary>How demo deliveries work</summary>
-<p>Dates use India time. Due boxes are processed while the local preview runs. If several dates pass, only the oldest due box is prepared. Later missed dates are skipped without extra charges.</p></details>
+<p>Dates use India time. Due boxes are processed {{'on the demo server' if config.HOSTED_DOMAIN else 'while the local preview runs'}}. If several dates pass, only the oldest due box is prepared. Later missed dates are skipped without extra charges.</p></details>
 {% if history %}<h2>Recent cycles</h2>
 {% for day,state,order in history %}<div class="desk"><strong>{{day}}</strong>
 {% if order %}<a href="/order/{{order}}">View box order</a>{% else %}Skipped · No charge{% endif %}</div>{% endfor %}

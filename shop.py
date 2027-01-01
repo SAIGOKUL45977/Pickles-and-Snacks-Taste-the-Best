@@ -9,10 +9,17 @@ from db_portfolio import PortfolioCatalog
 from extensions import Demo
 from service import MAX_PER_PACK
 
-def build(reader,writer,*,setup=None,gateway=None):
+def build(reader,writer,*,setup=None,gateway=None,hosted_domain=None,signing_key=None):
     app=Flask(__name__)
     app.config.update(SECRET_KEY=secrets.token_bytes(32),OWNER_SETUP=setup or secrets.token_urlsafe(24),SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_NAME='jaadi_review_04',TRUSTED_HOSTS=['localhost','127.0.0.1'],MAX_CONTENT_LENGTH=16384)
+    if hosted_domain:
+        if not signing_key:
+            raise ValueError('Missing server session key')
+        app.config.update(HOSTED_DOMAIN=hosted_domain,TRUSTED_HOSTS=[hosted_domain],
+                          SECRET_KEY=signing_key,OWNER_SETUP=setup,SESSION_COOKIE_NAME='__Host-jaadi',
+                          SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,
+                          SESSION_COOKIE_PATH='/',PREFERRED_URL_SCHEME='https')
     app.jinja_env.globals['cart_limit'] = MAX_PER_PACK
     app.extensions['razorpay']=gateway
     app.jinja_env.globals['online_enabled']=gateway is not None
@@ -54,7 +61,14 @@ def build(reader,writer,*,setup=None,gateway=None):
         return render_template('shop.html',page=page,held=held,**context)
     @app.before_request
     def begin():
-        if request.endpoint=='static' or request.path=='/static/Jaadi-Recruiter-Demo.html':
+        if hosted_domain:
+            if not request.is_secure or request.host != hosted_domain:
+                abort(400)
+            if request.endpoint=='static' and request.view_args.get('filename','').lower().endswith(('.htm','.html')):
+                abort(404)
+            if setup and request.endpoint not in ('owner_login','static','tab_state','health'):
+                return 'Private enrollment in progress.',503
+        if request.endpoint in ('static','health'):
             # Let Flask reject unsupported methods before opening a shopper session.
             return
         if request.endpoint=='edit_product':

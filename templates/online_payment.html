@@ -15,7 +15,7 @@
       <p>Use test details only. No real payment or delivery will take place.</p>
       <p>If you have already paid, check the payment status before trying again.</p>
     {% endif %}
-    {% if not ready %}<p>Run Start-Local.cmd and choose 1 with the original test keys. If a different pair is saved, choose 3. Check this payment before trying again.</p>{% endif %}
+    {% if not ready %}<p>{% if config.HOSTED_DOMAIN %}Test payment checks are unavailable. Contact the store owner.{% else %}Run Start-Local.cmd and choose 1 with the original test keys. If a different pair is saved, choose 3.{% endif %} Check this payment before trying again.</p>{% endif %}
     <form id="test-pay" method="post">{{csrf()}}
       {% if ready and a.state=='open' %}
         <button id="pay-now" type="button" data-key="{{a.key_id}}" data-order="{{a.remote_id}}" data-amount="{{a.amount}}" hidden>Pay with Razorpay</button>

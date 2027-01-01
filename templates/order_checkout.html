@@ -12,7 +12,7 @@
         <option value="Razorpay" {% if not allow_online %}disabled{% elif request.form.get('method')=='Razorpay' %}selected{% endif %}>Razorpay · Test mode</option>
       </select></label>
     </div>
-    <p id="method-help" {% if quote[3]<100 %}hidden{% endif %}>{% if online_enabled %}For online payment, choose Razorpay and continue to its test checkout. Use fictional details only.{% else %}Cash on delivery only. To enable Razorpay Test Mode, stop the local store and run Start-Local.cmd. Select option 1, then sign in again.{% endif %}</p>
+    <p id="method-help" {% if quote[3]<100 %}hidden{% endif %}>{% if online_enabled %}For online payment, choose Razorpay and continue to its test checkout. Use fictional details only.{% else %}Cash on delivery only.{% if not config.HOSTED_DOMAIN %} To enable Razorpay Test Mode, stop the local store and run Start-Local.cmd. Select option 1, then sign in again.{% endif %}{% endif %}</p>
   </section>
   <section class="order-card order-review">
     <h2>Order summary</h2>
