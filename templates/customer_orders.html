@@ -26,6 +26,7 @@
       {% if order.eta and order.status not in ['Delivered','Cancelled'] %}<span>Estimated by {{order.eta.strftime('%d %b %Y')}}</span>{% endif %}
       <span>{{payment(order.state,order.method,order.status,order.total)}}</span>
       <a class="solid" href="{{url_for('detail',oid=order.oid)}}" aria-label="View details for {{reference(order.oid)}}">View details {{icon('arrow')}}</a>
+      <a class="under" href="{{url_for('repeat',oid=order.oid)}}" aria-label="Order again from {{reference(order.oid)}}">Order again</a>
       {% if order.status=='Delivered' %}<a class="under" href="{{url_for('detail',oid=order.oid)}}#review-products">Write a review</a>{% endif %}
     </div>
   </div>

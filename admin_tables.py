@@ -2,6 +2,7 @@
 from flask import request, g, render_template, url_for, flash, redirect, abort
 from psycopg.rows import dict_row
 from uuid import UUID
+import re
 
 ACTION = """(o.status in ('Confirmed','Processing','Shipped')
     or (o.status='Delivered' and p.state='unpaid') or p.state='refund_due')"""
@@ -90,7 +91,14 @@ def listing(page):
     with g.db.cursor(row_factory=dict_row) as cursor:
         records=cursor.execute(QUERIES[page]).fetchall()
     if term:
-        records=[r for r in records if term.casefold() in ' '.join(str(r[k] or '') for k in SEARCH[page]).casefold()]
+        # Accept the customer-facing receipt label, the short table ID or a full ID.
+        ref=re.fullmatch(r'(?:(order|pantry box)\s*)?#\s*([0-9a-f]{8})',term,re.I) if page=='orders' else None
+        if ref:
+            prefix={'order':'ORD-', 'pantry box':'BOX-'}.get((ref[1] or '').casefold())
+            records=[r for r in records if (not prefix or r['id'].startswith(prefix))
+                     and r['id'].split('-')[-1].startswith(ref[2].upper())]
+        else:
+            records=[r for r in records if term.casefold() in ' '.join(str(r[k] or '') for k in SEARCH[page]).casefold()]
     pills=[(k,label,sum(bool(fn(r)) for r in records)) for k,label,fn in tabs]
     matched=[r for r in records if by_key[key](r)]
     size=25

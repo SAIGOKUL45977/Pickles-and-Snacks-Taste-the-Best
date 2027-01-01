@@ -9,4 +9,5 @@
 <p>Delivery is based on the product subtotal before coupons.</p>
 {% if session.coupon %}<p><b>{{session.coupon}} · ₹{{'%.2f'|format(quote[5]/100)}} off</b></p>{% endif %}
 <strong class="order-total">Delivery ₹{{'%.2f'|format(quote[2]/100)}} · Total ₹{{'%.2f'|format(quote[3]/100)}}</strong>
-<button id="place-order" type="submit">Place demo order</button>
+{% if quote[3]<100 %}<p>{{'Your coupon covers the entire total. No payment is needed.' if quote[3]==0 else 'Use cash on delivery for totals below ₹1.'}}</p>{% endif %}
+<button id="place-order" data-paise="{{quote[3]}}" type="submit">Place demo order</button>

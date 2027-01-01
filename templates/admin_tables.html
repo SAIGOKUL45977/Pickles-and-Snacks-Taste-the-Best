@@ -20,6 +20,15 @@
 <nav class="list-pills" aria-label="Filter {{page}}">
   {% for key,label,count in tabs %}<a href="{{link(key)}}" {% if key==selected %}aria-current="page"{% endif %}><span>{{label}}</span><b>{{count}}</b></a>{% endfor %}
 </nav>
+{% if page=='orders' and rows %}
+<div class="order-guide">
+  <span>Select an order ID for details. To change its status, choose the next step and save.</span>
+  <div role="group" aria-label="Orders layout" hidden id="order-layout">
+    <button type="button" data-layout="table" aria-pressed="true">Full table</button>
+    <button type="button" data-layout="compact" aria-pressed="false">Compact</button>
+  </div>
+</div>
+{% endif %}
 <div class="list-frame">
 <div class="list-scroll" tabindex="0" role="region" aria-label="{{page|title}} table">
 <table class="records {{page}}" aria-label="{{page|title}}">
@@ -57,7 +66,7 @@
   <td>{% for name,grams,n,cost in r.packs[:2] %}<div class="ordered">{{name}} <small>{{weight(grams)}} × {{n}}</small></div>{% endfor %}
       {% if r.packs|length>2 %}<small>+ {{r.packs|length-2}} more</small>{% endif %}</td>
   <td class="amt">{{money(r.total)}}</td>
-  <td>{{r.method}}<small class="payment-{{r.state}}">{{r.state|replace('_',' ')|capitalize}}</small></td>
+  <td>{{r.method}}<small class="payment-{{r.state}}">{{'No payment required' if not r.total else r.state|replace('_',' ')|capitalize}}</small></td>
   <td>{{r.placed.strftime('%d %b %Y')}}</td>
   <td>{{badge(r.status,{'Confirmed':'green','Processing':'gold','Shipped':'blue','Delivered':'teal','Cancelled':'red'}[r.status])}}</td>
   <td>
@@ -66,7 +75,7 @@
       <input type="hidden" name="oid" value="{{r.id}}"><input type="hidden" name="event" value="{{r.event}}">
       {% if r.status in next_state %}
         <select name="target" aria-label="Update {{short}}" required>
-          <option value="" selected disabled>{{r.status}}</option>
+          <option value="" selected disabled>Next step</option>
           <option>{{next_state[r.status]}}</option>
           {% if r.status!='Shipped' %}<option>Cancelled</option>{% endif %}
         </select><button>Save</button>
@@ -81,7 +90,7 @@
     <div><b>Order details</b><small>{{r.id}}</small><p>{{r.placed.strftime('%d %b %Y · %I:%M %p IST')}}</p>
     {% if r.contact %}<b>{{r.contact.recipient}} · {{r.contact.phone}}</b>{% endif %}<p>{{r.address}}</p></div>
     <div><b>Items</b>{% for name,grams,n,cost in r.packs %}<p>{{name}} · {{weight(grams)}} × {{n}} <b>{{money(cost)}}</b></p>{% endfor %}</div>
-    <div><b>Order total</b>{% if r.subtotal!=none %}<p>Subtotal <b>{{money(r.subtotal)}}</b></p><p>Discount <b>−{{money(r.discount)}}</b></p><p>Delivery <b>{{money(r.delivery)}}</b></p>{% endif %}<p>Total <b>{{money(r.total)}}</b></p></div>
+    <div><b>Order total</b>{% if r.subtotal!=none %}<p>Subtotal <b>{{money(r.subtotal)}}</b></p><p>Discount <b>{{"−" if r.discount}}{{money(r.discount)}}</b></p><p>Delivery <b>{{money(r.delivery)}}</b></p>{% endif %}<p>Total <b>{{money(r.total)}}</b></p></div>
   </div>
 </td>
 {% endif %}

@@ -113,7 +113,7 @@ class Orders(Store):
                 require(status=='Confirmed' or (owner and status=='Processing'))
                 for line,v,n in self.q('select order_item_id,variant_id,quantity from order_items where order_id=%s order by variant_id',(oid,)).fetchall():
                     self._move(v,n,'restore',actor,reason,line)
-                state='refund_due' if state=='paid' else 'void'
+                state='refund_due' if state=='paid' and amount>0 else 'void'
                 self.q('update payments set state=%s where id=%s',(state,pid))
                 self._event(pid,state,amount,uuid4())
             else:

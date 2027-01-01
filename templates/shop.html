@@ -1,13 +1,16 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-{% set titles={'reset':'Reset password','offline':'Save recovery code','home':'Andhra pantry','shop':'Our pantry','login':'Sign in','register':'Create demo account',
+{% set titles={'repeat':'Order again','story':'Our Story','reset':'Reset password','offline':'Save recovery code','home':'Andhra pantry','shop':'Our pantry','login':'Sign in','register':'Create demo account',
 'pay':'Test payment','cart':'Your cart','checkout':'Checkout','account':'My account','address':'Edit address' if row else 'Add address',
 'points':'Loyalty points','orders':'My orders','wishlist':'Wishlist','plans':'Pantry boxes','error':'Check your details'} %}
 <link rel="icon" href="/static/jar.svg"><title>{% if page=='detail' %}{{head[0]}} · {{oid}}{% elif page=='product' %}{{p.Name}} · {{v.WeightLabel}}{% else %}{{titles[page]}}{% if page=='shop' and filters.search %} · {{filters.search}}{% endif %}{% endif %} | Jaadi &amp; Crunch</title><link rel="stylesheet" href="/static/theme.css">
 <link rel="stylesheet" href="/static/pantry.css">
-{% if page in ('orders','detail') %}<link rel="stylesheet" href="/static/customer-orders.css">{% endif %}
+{% if page=='repeat' %}<link rel="stylesheet" href="/static/repeat.css">{% endif %}
+{% if page=='story' %}<link rel="stylesheet" href="/static/story.css">{% endif %}
+{% if page in ('orders','detail','repeat') %}<link rel="stylesheet" href="/static/customer-orders.css">{% endif %}
 <script defer src="/static/pantry.js"></script>
 {% if page=='cart' %}<script defer src="/static/basket.js"></script>{% endif %}
-<body class="page-{{page}}">
+<body class="page-{{page}}" data-tab="{{g.tab_id}}">
+<script src="/static/tab-state.js" defer></script>
 {% from 'icons.html' import icon %}
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{g.csrf}}">{% endmacro %}
 {% macro photo(p) %}{% if p.gallery %}<img class="product-image" src="/media/{{p.gallery[0][0]}}" alt="{{p.gallery[0][1]}}">{% else %}<img class="product-image" src="/static/art/{{p.ProductID}}.webp" alt="{{p.Name}} · concept image" width="400" height="400" loading="lazy">{% endif %}{% endmacro %}
@@ -21,6 +24,7 @@
 {% endfor %}
 {% if page=='points' %}{% include 'points.html' %}{% elif page in ['address','account'] %}{% include 'account.html' %}{% elif page=='home' %}
 {% include 'home.html' %}
+{% elif page=='story' %}{% include 'story.html' %}
 {% elif page=='shop' %}
 {% include 'pantry.html' %}
 {% elif page=='product' %}
@@ -54,6 +58,7 @@
 {% elif page=='pay' %}{% include 'online_payment.html' %}
 {% elif page=='checkout' %}
 {% include 'order_checkout.html' %}
+{% elif page=='repeat' %}{% include 'repeat_order.html' %}
 {% elif page=='orders' %}{% include 'customer_orders.html' %}
 {% elif page=='detail' %}{% include 'order_receipt.html' %}
 {% if head[0]=='Delivered' %}

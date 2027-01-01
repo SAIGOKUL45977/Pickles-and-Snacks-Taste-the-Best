@@ -10,9 +10,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent/'checks'))
 
 
 def run(selected):
-    import access_checks, verify, guest_test, checkout_coupon_test, cart_review_test
+    import order_views_test, access_checks, verify, guest_test, checkout_coupon_test, cart_review_test
     import payments_test, coupon_test, delivery_test, loyalty_test, scheduler_test
-    for name,suite in (('access',access_checks),('routes',verify),('cart',cart_review_test),
+    for name,suite in (('order_views',order_views_test),('access',access_checks),('routes',verify),('cart',cart_review_test),
         ('checkout',checkout_coupon_test),('guest',guest_test),('coupon',coupon_test),
         ('delivery',delivery_test),('loyalty',loyalty_test),('scheduler',scheduler_test),('payments',payments_test)):
         if selected and name not in selected: continue

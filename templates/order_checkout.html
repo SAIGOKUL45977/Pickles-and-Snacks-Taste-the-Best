@@ -5,13 +5,14 @@
     <h2>Delivery</h2>
     {% include 'contact.html' %}
     <h2>Payment</h2>
-    <div class="payment-fields">
+    {% set allow_online=online_enabled and quote[3]>=100 %}
+    <div class="payment-fields" data-online="{{1 if online_enabled else 0}}">
       <label>Payment method<select name="method">
-        <option value="COD" {% if not online_enabled or request.form.get('method')!='Razorpay' %}selected{% endif %}>Cash on delivery</option>
-        <option value="Razorpay" {% if not online_enabled %}disabled{% elif request.form.get('method')=='Razorpay' %}selected{% endif %}>Razorpay · Test mode</option>
+        <option value="COD" {% if not allow_online or request.form.get('method')!='Razorpay' %}selected{% endif %}>{{'Cash on delivery' if quote[3] else 'No payment required'}}</option>
+        <option value="Razorpay" {% if not allow_online %}disabled{% elif request.form.get('method')=='Razorpay' %}selected{% endif %}>Razorpay · Test mode</option>
       </select></label>
     </div>
-    <p>{% if online_enabled %}For online payment, choose Razorpay and continue to its test checkout. Use fictional details only.{% else %}Cash on delivery only. To enable Razorpay Test Mode, stop the local store and run Start-Local.cmd. Select option 1, then sign in again.{% endif %}</p>
+    <p id="method-help" {% if quote[3]<100 %}hidden{% endif %}>{% if online_enabled %}For online payment, choose Razorpay and continue to its test checkout. Use fictional details only.{% else %}Cash on delivery only. To enable Razorpay Test Mode, stop the local store and run Start-Local.cmd. Select option 1, then sign in again.{% endif %}</p>
   </section>
   <section class="order-card order-review">
     <h2>Order summary</h2>

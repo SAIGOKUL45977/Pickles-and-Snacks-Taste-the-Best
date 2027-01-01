@@ -31,6 +31,7 @@
       </div>
       {% endif %}
       <strong class="order-total">Total <span>₹{{total}}</span></strong>
+      {% if not challenge %}<p><a class="solid" href="{{url_for('repeat',oid=oid)}}">Order again {{icon('arrow')}}</a></p>{% endif %}
       <p class="payment-note">{{payment(state,method,status,total)}}</p>
       <div class="small-note">{{{'COD':'Cash on delivery','NetBanking':'Net banking'}.get(method,method)}} · Demo only</div>
       <details class="reference"><summary>Full order ID</summary><code>{{oid}}</code></details>

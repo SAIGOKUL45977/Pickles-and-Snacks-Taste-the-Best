@@ -4,8 +4,15 @@ const summary = document.getElementById('quote');
 const message = document.getElementById('quote-error');
 let pending = false;
 function labelPayment() {
-  orderForm.querySelector('#place-order').textContent =
-    orderForm.elements.namedItem('method').value === 'Razorpay' ? 'Continue to Razorpay' : 'Place demo order';
+  const place = orderForm.querySelector('#place-order');
+  const amount = Number(place.dataset.paise);
+  const method = orderForm.elements.namedItem('method');
+  const online = method.querySelector('[value=Razorpay]');
+  online.disabled = amount < 100 || orderForm.querySelector('.payment-fields').dataset.online !== '1';
+  if (online.disabled) method.value = 'COD';
+  method.querySelector('[value=COD]').textContent = amount === 0 ? 'No payment required' : 'Cash on delivery';
+  orderForm.querySelector('#method-help').hidden = amount < 100;
+  place.textContent = method.value === 'Razorpay' ? 'Continue to Razorpay' : 'Place demo order';
 }
 orderForm.elements.namedItem('method').addEventListener('change',labelPayment);
 labelPayment();

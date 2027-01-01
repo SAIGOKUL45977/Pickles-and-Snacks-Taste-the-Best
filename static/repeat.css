@@ -1,0 +1,6 @@
+.page-repeat main{width:min(90%,760px);margin-top:clamp(24px,3vw,48px)}
+.page-repeat h1{font-size:clamp(38px,4.2vw,56px);margin:8px 0}
+.page-repeat .receipt .order-total{margin:22px 0 16px;flex-wrap:wrap}
+.page-repeat .order-card form{text-align:right}
+.page-repeat .bought-pack strong{overflow-wrap:anywhere}
+@media(max-width:520px){.page-repeat .order-card button{width:100%}}

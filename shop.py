@@ -63,6 +63,9 @@ def build(reader,writer,*,setup=None,gateway=None):
             # A machine endpoint. It checks the raw body signature and ignores cookies.
             request.max_content_length=65536
             return
+        if request.endpoint=='tab_state':
+            return
+        g.tab_id=session.setdefault('tab_id',secrets.token_urlsafe(12))
         g.csrf=session.setdefault('csrf',secrets.token_urlsafe())
         if request.method=='POST' and request.form.get('csrf')!=g.csrf: abort(403)
         g.db=writer()
@@ -80,7 +83,7 @@ def build(reader,writer,*,setup=None,gateway=None):
                 return redirect('/admin/login')
             g.owner=True
             if not request.path.startswith('/admin/') and request.path!='/logout':
-                if request.method!='GET' or request.endpoint not in ('home','shop','product','media'):abort(403)
+                if request.method!='GET' or request.endpoint not in ('home','story','shop','product','media'):abort(403)
         if g.token:
             try:
                 g.count=sum(g.store.items(g.token,not g.auth).values())
@@ -99,10 +102,24 @@ def build(reader,writer,*,setup=None,gateway=None):
     @app.errorhandler(psycopg.IntegrityError)
     def invalid(exc):
         return view('error'),409
+    @app.get('/tab-state')
+    def tab_state():
+        # A display marker only. Never expose an authentication or form token.
+        return jsonify(tab=session.get('tab_id'))
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        if request.endpoint in ('orders','detail','repeat','account','cart','checkout','plans','wishlist','payment_page','logout','admin'):
+            return render_template('access_notice.html',owner='owner' in session),403
+        return error
+
     @app.get('/')
     def home():
         featured=[listing(p) for p in catalog.list_products(limit=100) if 'bestseller' in p['Tags'] and p['TotalStock']]
         return view('home',items=sorted(featured,key=lambda p:int(p['Tags'][1]))[:6])
+    @app.get('/our-story')
+    def story():
+        return view('story')
     @app.get('/products')
     def shop():
         filters={k:request.args.get(k,'').strip() or None for k in ('category','food_type','search')}
@@ -333,6 +350,11 @@ def build(reader,writer,*,setup=None,gateway=None):
         from gateway import pending
         return view('orders',attempts=pending(user),history=list(orders_by_id.values())[:limit],group=group,
                     number=number,more=len(orders_by_id)>limit)
+    @app.route('/order/<oid>/again',methods=['GET','POST'])
+    def repeat(oid):
+        from repeat_order import repeat_order
+        return repeat_order(oid,view)
+
     @app.route('/order/<oid>',methods=['GET','POST'])
     def detail(oid):
         if not g.auth:abort(404)
@@ -341,7 +363,8 @@ def build(reader,writer,*,setup=None,gateway=None):
         if request.method=='POST':
             action=request.form.getlist('action')
             previous=session.pop('cancel_review',None)
-            if head[0]!='Confirmed':abort(409)
+            if head[0]!='Confirmed':
+                return render_template('access_notice.html',changed=oid),409
             if action==['review']:
                 challenge=secrets.token_urlsafe()
                 session['cancel_review']=[oid,challenge]

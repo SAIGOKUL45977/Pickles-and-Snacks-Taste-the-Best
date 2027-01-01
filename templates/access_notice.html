@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check this session | Jaadi &amp; Crunch</title>
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/pantry.css">
+<main><section class="panel">
+{% if changed %}
+  <h2>The order status changed</h2>
+  <p>This cancellation request made no changes. Check the latest order status before continuing.</p>
+  <a class="solid" href="{{url_for('detail',oid=changed)}}">View updated order</a>
+{% elif owner %}
+  <small>Owner preview · Forbidden</small>
+  <h2>Customer account required</h2>
+  <p>This browser is signed in as the owner. To use a customer account, sign out in the dashboard or open a separate browser profile.</p>
+  <a class="solid" href="/admin/dashboard">Return to Admin</a>
+{% else %}
+  <h2>Reopen the page</h2>
+  <p>Your session or form may be out of date. This request made no changes.</p>
+  <a class="solid" href="/">Back to the store</a>
+{% endif %}
+</section></main>
+</html>

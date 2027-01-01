@@ -58,6 +58,10 @@ def exercise(writer,fixture,app):
             rejected(code+' rejected',lambda:d.quote(token,code))
         check('exact minimum and paise',d.quote(token,' fixed ')[3]==15425)
         check('full merchandise discount',d.quote(token,'FULL')[3]==0)
+        free=d.checkout(token,uuid4(),d.quote(token,'FULL'),aid,code='FULL')[0]
+        d.transition(token,free,'Cancelled','Test')
+        check('zero-value cancellation needs no refund',value('select state from payments where order_id=%s',free)=='void')
+        d.add(token,vid,1)
         fixture.execute('update delivery_rules set fee=1200')
         check('delivery excluded',d.quote(token,'FULL')[3]==1200)
         fixture.execute('update delivery_rules set fee=0')

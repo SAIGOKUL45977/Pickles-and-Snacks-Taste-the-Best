@@ -1,0 +1,27 @@
+.order-guide{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px;color:#42594c;font-size:15px;line-height:1.5}
+#order-layout:not([hidden]){display:inline-flex;padding:3px;background:#e1eae3;border-radius:10px;gap:3px}
+#order-layout button{padding:9px 15px;background:transparent;color:#204434;border-radius:8px;font:700 14px Lato,sans-serif}
+#order-layout button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #152a2330}
+#order-layout button:hover{color:#95331d}
+.compact-orders :is(.entry,thead tr)>:is(:nth-child(3),:nth-child(6)){display:none}
+.compact-orders .records.orders .entry>*{padding-block:8px}
+.compact-orders .inside{overflow-wrap:anywhere}
+@media(max-width:740px){
+  .compact-orders.list-frame:before{display:none}
+  .compact-orders .list-scroll{max-height:none}
+  .compact-orders .records.orders,.compact-orders tbody{display:block;width:100%}
+  .compact-orders thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .compact-orders .entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:13px 16px;gap:6px 10px;border-top:1px solid #dce4dd}
+  .compact-orders .entry:first-child{border-top:none}
+  .compact-orders .records.orders .entry>*{position:static;min-width:0;max-width:none;padding:0;border:0;background:transparent;box-shadow:none;white-space:normal;overflow-wrap:anywhere}
+  .compact-orders .entry>:nth-child(7){grid-area:1/2;justify-self:end}
+  .compact-orders .entry>:nth-child(2){grid-area:2/1;font-weight:700}
+  .compact-orders .entry>:nth-child(4){grid-area:2/2;text-align:right}
+  .compact-orders .entry>:nth-child(5),.compact-orders .entry>:last-child{grid-column:1/-1}
+  .compact-orders .entry>:nth-child(5) small{display:inline;margin-left:8px}
+  .compact-orders .order-edit{margin:5px 0 0}
+  .compact-orders .order-edit select{flex:1}
+  .compact-orders .order-info:not([hidden]),.compact-orders .order-info td{display:block}
+  .compact-orders .inside{grid-template-columns:minmax(0,1fr);gap:14px}
+  .compact-orders .inside p{flex-wrap:wrap}
+}

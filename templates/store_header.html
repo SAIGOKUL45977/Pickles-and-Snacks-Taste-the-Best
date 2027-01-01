@@ -13,17 +13,14 @@
   </div>
   <details class="nav-switch"><summary aria-controls="store-links" aria-label="Menu">{{icon('menu')}}</summary></details>
   <nav id="store-links" aria-label="Store">
-    <a href="/products">Shop all</a>
-    <a href="/products?category=Pickles&amp;food_type=Veg">Veg Pickles</a>
-    <a href="/products?category=Pickles&amp;food_type=Non-Veg">Non-Veg Pickles</a>
-    <a href="/products?category=Snacks">Snacks</a>
+    <a href="/products" {% if page=='shop' %}aria-current="page"{% endif %}>Shop all</a>
     {% if not g.owner %}<a href="/subscriptions">Pantry Boxes</a>{% endif %}
-    <a href="/#story">Our Story</a>
+    <a href="/our-story" {% if page=='story' %}aria-current="page"{% endif %}>Our Story</a>
     {% if g.auth %}<a href="/my-orders">Orders</a>{% endif %}
     {% if g.auth or g.owner %}<form method="post" action="/logout">{{csrf()}}<button class="link">Logout</button></form>{% endif %}
   </nav>
 </header>
-{% if not g.owner and page in ['home','shop','wishlist','account','orders','plans'] %}
+{% if not g.owner and page in ['home','story','shop','wishlist','account','orders','plans'] %}
 <nav class="bottom" aria-label="Mobile shortcuts">
 <a href="/">{{icon('home')}}Home</a><a href="/products">{{icon('shop')}}Shop</a>
 <a href="/wishlist">{{icon('heart')}}Wishlist</a><a href="/account">{{icon('user')}}Account</a>

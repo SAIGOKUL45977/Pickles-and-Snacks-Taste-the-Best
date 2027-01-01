@@ -53,6 +53,20 @@ def run():
                     page.locator('a[data-bag]:visible').first.click()
                     click('Checkout')
                     page.select_option('[name=method]','Razorpay')
+                    with db.admin() as conn:
+                        conn.execute("update coupons set value=100 where code='JAADI10'")
+                    fill(coupon='JAADI10')
+                    click('Apply')
+                    page.get_by_text('Your coupon covers the entire total.',exact=False).wait_for()
+                    assert page.locator('[name=method]').input_value()=='COD'
+                    assert page.locator('option[value=Razorpay]').evaluate('o => o.disabled'), page.locator('[name=method]').inner_html()
+                    assert page.locator('#place-order').inner_text()=='Place demo order'
+                    click('Clear')
+                    page.wait_for_function("!document.querySelector('[value=Razorpay]').disabled")
+                    print('PASS free checkout excludes Razorpay until coupon cleared',width)
+                    with db.admin() as conn:
+                        conn.execute("update coupons set value=10 where code='JAADI10'")
+                    page.select_option('[name=method]','Razorpay')
                     fill(coupon='JAADI10')
                     click('Apply')
                     page.get_by_text('Coupon applied.',exact=True).wait_for()

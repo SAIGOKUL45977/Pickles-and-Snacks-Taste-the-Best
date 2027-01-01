@@ -1,0 +1,21 @@
+{% from 'order_parts.html' import reference, pack %}
+<section class="receipt">
+  <a class="back-orders" href="{{url_for('detail',oid=oid)}}">← {{reference(oid)}}</a>
+  <div class="receipt-head"><h1>Order again</h1></div>
+  <section class="order-card">
+    <h2>Today’s prices</h2>
+    <p>This adds packs to your current cart. You’ll choose delivery and payment at checkout. Previous discounts won’t carry over.</p>
+    {% if oid.startswith('BOX-') %}<p>This is a one-time purchase. Your plan won’t change.</p>{% endif %}
+    {% for row in rows %}
+      {{pack(*row.pack,amount=row.cost if not row.issue else none)}}
+      {% if row.previous %}<p class="small-note">{{row.previous}} already in your cart{% if not row.issue %} · {{row.previous+row.pack[4]}} after adding{% endif %}</p>{% endif %}
+      {% if row.issue %}<p class="saved-amount"><strong>Skipped</strong> · {{row.issue}}</p>{% endif %}
+    {% endfor %}
+    {% if count %}
+    <strong class="order-total">Subtotal <span>₹{{total}}</span></strong>
+    <form method="post">{{csrf()}}<input type="hidden" name="revision" value="{{revision}}">
+      <button>Add {{count}} {{'pack' if count==1 else 'packs'}} to cart</button>
+    </form>
+    {% else %}<p>No packs can be added in the quantities you ordered.</p><a class="solid" href="/products">Shop all</a>{% endif %}
+  </section>
+</section>
